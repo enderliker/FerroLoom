@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use mod_api::runtime::Flow;
 use mod_api::{ClientHost, KeyRegistration, Registrar, RegistrationContext};
 
 use crate::bridge::registrations::{self, PendingRegistrations};
@@ -216,6 +217,139 @@ pub fn compute_fov_modifier(event: &mut mod_api::ComputeFovModifierEvent<'_>) {
             if !FOV_ERROR_LOGGED.swap(true, Ordering::Relaxed) {
                 log_line(&format!("compute_fov_modifier failed: {error}"));
             }
+        }
+    }
+}
+
+/// Reads the engine's component tree as the plain text a message event exposes. Literals and
+/// their children are what chat lines carry; an unresolved translation keeps its key (or its
+/// fallback), and an inline object contributes nothing because its fallback is the only text it
+/// would show and the engine has already replaced it in the line.
+pub(crate) fn text_plain(text: &mod_api::Text) -> String {
+    let mut plain = String::new();
+    append_plain(text, &mut plain);
+    plain
+}
+
+fn append_plain(text: &mod_api::Text, plain: &mut String) {
+    use mod_api::text::TextContent;
+
+    match &text.content {
+        TextContent::Literal(value) => plain.push_str(value),
+        TextContent::Translatable {
+            key,
+            fallback,
+            arguments,
+        } => {
+            match fallback.as_deref() {
+                Some(fallback) => plain.push_str(fallback),
+                None => plain.push_str(key),
+            }
+            for argument in arguments {
+                append_plain(argument, plain);
+            }
+        }
+        TextContent::Keybind(name) => plain.push_str(name),
+        _ => {}
+    }
+    for child in &text.children {
+        append_plain(child, plain);
+    }
+}
+
+/// The Java side answers with one opcode: `C` cancels, `M<text>` replaces the line.
+pub(crate) fn apply_chat_send(event: &mut mod_api::ClientChatEvent<'_>, result: &str) -> Flow {
+    match result.chars().next() {
+        Some('C') => Flow::Cancel,
+        Some('M') => {
+            *event.message = result[1..].to_string();
+            Flow::Continue
+        }
+        _ => Flow::Continue,
+    }
+}
+
+/// `client_chat` runs the send listeners through the bridge; a cancelled line never leaves.
+pub fn client_chat(host: &mut dyn ClientHost, event: &mut mod_api::ClientChatEvent<'_>) -> Flow {
+    let Some(jvm) = JVM.get() else {
+        return Flow::Continue;
+    };
+    let mut writes = WriteQueue::new();
+    let outcome = with_queue(&mut writes, || {
+        jvm.call_static_string(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "onChatSend",
+            "(Ljava/lang/String;)Ljava/lang/String;",
+            &[Arg::Text(event.message.clone())],
+        )
+    });
+    let mut sink = HostSink { host };
+    log_drain(writes.drain(&mut sink));
+    match outcome {
+        Ok(result) => apply_chat_send(event, &result),
+        Err(error) => {
+            log_line(&format!("chat send failed: {error}"));
+            Flow::Continue
+        }
+    }
+}
+
+/// `C` hides the line, `M<text>` shows new plain text (the engine line's styles are lost, which
+/// docs/ferrofabric-deviations.md records).
+pub(crate) fn apply_chat_received(
+    event: &mut mod_api::ClientChatReceivedEvent<'_>,
+    result: &str,
+) -> Flow {
+    match result.chars().next() {
+        Some('C') => Flow::Cancel,
+        Some('M') => {
+            *event.message = mod_api::Text::literal(&result[1..]);
+            Flow::Continue
+        }
+        _ => Flow::Continue,
+    }
+}
+
+/// `client_chat_received` hands the line to the receive listeners and applies their answer back
+/// to the engine's component tree.
+pub fn client_chat_received(
+    host: &mut dyn ClientHost,
+    event: &mut mod_api::ClientChatReceivedEvent<'_>,
+) -> Flow {
+    let Some(jvm) = JVM.get() else {
+        return Flow::Continue;
+    };
+    let message = text_plain(event.message);
+    let (has_player_message, player_body, signed, timestamp_ms) = match event.player_message {
+        Some(info) => (true, info.body.clone(), info.signed, info.timestamp_ms),
+        None => (false, String::new(), false, 0),
+    };
+    let chat_type = event.chat_type.unwrap_or_default().to_string();
+    let mut writes = WriteQueue::new();
+    let outcome = with_queue(&mut writes, || {
+        jvm.call_static_string(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "onChatReceived",
+            "(ZZLjava/lang/String;Ljava/lang/String;ZLjava/lang/String;ZJ)Ljava/lang/String;",
+            &[
+                Arg::Int(if event.system { 1 } else { 0 }),
+                Arg::Int(if event.overlay { 1 } else { 0 }),
+                Arg::Text(chat_type),
+                Arg::Text(message),
+                Arg::Int(if has_player_message { 1 } else { 0 }),
+                Arg::Text(player_body),
+                Arg::Int(if signed { 1 } else { 0 }),
+                Arg::Long(timestamp_ms),
+            ],
+        )
+    });
+    let mut sink = HostSink { host };
+    log_drain(writes.drain(&mut sink));
+    match outcome {
+        Ok(result) => apply_chat_received(event, &result),
+        Err(error) => {
+            log_line(&format!("chat receive failed: {error}"));
+            Flow::Continue
         }
     }
 }

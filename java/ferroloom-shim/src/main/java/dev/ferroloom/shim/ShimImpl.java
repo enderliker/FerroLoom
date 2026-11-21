@@ -10,9 +10,18 @@ import net.minecraft.client.KeyMapping$Category;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.ChatType$Bound;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
@@ -20,6 +29,13 @@ import net.minecraft.world.entity.Entity;
 public final class ShimImpl {
     private static OptionInstance sensitivity;
     private static final java.util.Map<String, KeyMapping$Category> CATEGORIES = new java.util.HashMap<>();
+    /**
+     * The text a component carries. The generated shim has no component tree; a chat message only
+     * needs its plain text, so the side map keeps it without modelling {@code ComponentContents}.
+     */
+    private static final Map<Object, String> COMPONENT_TEXT = new IdentityHashMap<>();
+    /** The body of a synthetic {@link PlayerChatMessage}; the engine sends us plain text only. */
+    private static final Map<Object, String> PLAYER_MESSAGE_TEXT = new IdentityHashMap<>();
 
     private ShimImpl() {}
 
@@ -194,5 +210,70 @@ public final class ShimImpl {
 
     public static int identifierHash(Identifier self) {
         return 31 * self.namespace.hashCode() + self.path.hashCode();
+    }
+
+    public static MutableComponent componentLiteral(String text) {
+        MutableComponent component = new MutableComponent();
+        COMPONENT_TEXT.put(component, text == null ? "" : text);
+        return component;
+    }
+
+    public static MutableComponent componentEmpty() {
+        return componentLiteral("");
+    }
+
+    public static String componentString(Component self) {
+        return self == null ? "" : COMPONENT_TEXT.getOrDefault(self, "");
+    }
+
+    public static MutableComponent componentCopy(Component self) {
+        return componentLiteral(componentString(self));
+    }
+
+    public static MutableComponent componentAppendString(MutableComponent self, String text) {
+        String current = COMPONENT_TEXT.getOrDefault(self, "");
+        COMPONENT_TEXT.put(self, current + (text == null ? "" : text));
+        return self;
+    }
+
+    public static MutableComponent componentAppend(MutableComponent self, Component other) {
+        return componentAppendString(self, componentString(other));
+    }
+
+    /** A player message carrying only what the engine hook reports: its body and signature flag. */
+    public static PlayerChatMessage playerMessageUnsigned(UUID sender, String content) {
+        PlayerChatMessage message = new PlayerChatMessage();
+        PLAYER_MESSAGE_TEXT.put(message, content == null ? "" : content);
+        return message;
+    }
+
+    public static String playerMessageSignedContent(PlayerChatMessage self) {
+        return self == null ? "" : PLAYER_MESSAGE_TEXT.getOrDefault(self, "");
+    }
+
+    /**
+     * A chat type bound to its line. The engine reports the registry name, not a resolved
+     * {@code ChatType}, so {@code chatType()} is null; the name is what a listener decorates with.
+     */
+    public static ChatType$Bound chatTypeBound(String chatTypeName) {
+        ChatType$Bound bound = new ChatType$Bound();
+        bound.chatType = null;
+        bound.name = componentLiteral(chatTypeName);
+        bound.targetName = Optional.empty();
+        return bound;
+    }
+
+    public static Component boundName(ChatType$Bound self) {
+        return self.name;
+    }
+
+    @SuppressWarnings("rawtypes") // the shim carries no generic signatures
+    public static Holder boundChatType(ChatType$Bound self) {
+        return self.chatType;
+    }
+
+    @SuppressWarnings("rawtypes")
+    public static Optional boundTargetName(ChatType$Bound self) {
+        return self.targetName;
     }
 }

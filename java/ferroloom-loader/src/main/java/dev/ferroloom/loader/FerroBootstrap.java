@@ -167,6 +167,23 @@ public final class FerroBootstrap {
         return line instanceof String text ? text : "";
     }
 
+    /** {@code "C"} cancels, {@code "M<text>"} sends the new text; anything else sends unchanged. */
+    public static String onChatSend(String message) {
+        Object result = invoke(gameMethod("onChatSend", String.class), message);
+        return result instanceof String text ? text : "K";
+    }
+
+    /** {@code "C"} hides the line, {@code "M<text>"} shows new text, {@code "K"} keeps it. */
+    public static String onChatReceived(boolean system, boolean overlay, String chatType,
+            String message, boolean hasPlayerMessage, String playerBody, boolean signed,
+            long timestampMillis) {
+        Object result = invoke(gameMethod("onChatReceived", boolean.class, boolean.class,
+                String.class, String.class, boolean.class, String.class, boolean.class, long.class),
+                system, overlay, chatType, message, hasPlayerMessage, playerBody, signed,
+                timestampMillis);
+        return result instanceof String text ? text : "K";
+    }
+
     public static void onClientSetup() {
         invoke(gameMethod("onClientSetup"), new Object[0]);
         forwardFabricApi("onClientSetup");

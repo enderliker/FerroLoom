@@ -15,9 +15,10 @@ mod tests;
 
 use mod_api::runtime::Flow;
 use mod_api::{
-    ClientHost, ClientLevelLoadEvent, ClientLevelUnloadEvent, ClientSetupEvent,
-    ClientStoppingEvent, ClientTickPreEvent, CommandEvent, ComputeFovModifierEvent,
-    GuiLayerDrawEvent, Hooks, RegisterGuiLayersEvent, Registrar, RegistrationContext,
+    ClientChatEvent, ClientChatReceivedEvent, ClientHost, ClientLevelLoadEvent,
+    ClientLevelUnloadEvent, ClientSetupEvent, ClientStoppingEvent, ClientTickPreEvent,
+    CommandEvent, ComputeFovModifierEvent, GuiLayerDrawEvent, Hooks, RegisterGuiLayersEvent,
+    Registrar, RegistrationContext,
 };
 
 #[derive(Default)]
@@ -104,5 +105,31 @@ impl Hooks for Mod {
         horizon::client_tick(host);
         #[cfg(target_arch = "wasm32")]
         let _ = host;
+    }
+
+    fn client_chat(&self, host: &mut dyn ClientHost, event: &mut ClientChatEvent<'_>) -> Flow {
+        #[cfg(not(target_arch = "wasm32"))]
+        let flow = horizon::client_chat(host, event);
+        #[cfg(target_arch = "wasm32")]
+        let flow = {
+            let _ = (host, event);
+            Flow::Continue
+        };
+        flow
+    }
+
+    fn client_chat_received(
+        &self,
+        host: &mut dyn ClientHost,
+        event: &mut ClientChatReceivedEvent<'_>,
+    ) -> Flow {
+        #[cfg(not(target_arch = "wasm32"))]
+        let flow = horizon::client_chat_received(host, event);
+        #[cfg(target_arch = "wasm32")]
+        let flow = {
+            let _ = (host, event);
+            Flow::Continue
+        };
+        flow
     }
 }

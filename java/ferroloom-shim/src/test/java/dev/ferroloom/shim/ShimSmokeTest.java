@@ -127,6 +127,23 @@ class ShimSmokeTest {
     }
 
     @Test
+    void a_component_carries_plain_text_and_a_bound_type_keeps_its_name() {
+        assertEquals("", net.minecraft.network.chat.Component.empty().getString());
+        net.minecraft.network.chat.MutableComponent text =
+                net.minecraft.network.chat.Component.literal("hello");
+        text.append(" ").append(net.minecraft.network.chat.Component.literal("world"));
+        assertEquals("hello world", text.getString());
+        assertEquals("hello world", text.copy().getString());
+
+        net.minecraft.network.chat.ChatType$Bound bound = ShimImpl.chatTypeBound("minecraft:chat");
+        assertEquals("minecraft:chat", bound.name().getString());
+        assertNull(bound.chatType());
+        assertTrue(bound.targetName().isEmpty());
+        assertEquals("body",
+                ShimImpl.playerMessageUnsigned(new java.util.UUID(0, 0), "body").signedContent());
+    }
+
+    @Test
     void the_fov_call_passes_through_the_shim() {
         ShimRuntime.setFovBase(1.25f);
         Minecraft mc = new Minecraft();

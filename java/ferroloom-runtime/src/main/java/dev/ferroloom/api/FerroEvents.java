@@ -21,9 +21,23 @@ public final class FerroEvents {
         boolean onCommand(String modId, String name, String[] args);
     }
 
+    @FunctionalInterface
+    public interface ChatSendListener {
+        /** Returns null to cancel the send, or the message to send. */
+        String onChatSend(String message);
+    }
+
+    @FunctionalInterface
+    public interface ChatReceiveListener {
+        /** Reads and may cancel or replace the line; see {@link ChatEvent}. */
+        void onChatReceived(ChatEvent event);
+    }
+
     public static final List<TickListener> TICKS = new CopyOnWriteArrayList<>();
     public static final List<KeyListener> KEYS = new CopyOnWriteArrayList<>();
     public static final List<CommandListener> COMMANDS = new CopyOnWriteArrayList<>();
+    public static final List<ChatSendListener> CHAT_SEND = new CopyOnWriteArrayList<>();
+    public static final List<ChatReceiveListener> CHAT_RECEIVED = new CopyOnWriteArrayList<>();
 
     private FerroEvents() {}
 
@@ -39,10 +53,20 @@ public final class FerroEvents {
         COMMANDS.add(listener);
     }
 
+    public static void onChatSend(ChatSendListener listener) {
+        CHAT_SEND.add(listener);
+    }
+
+    public static void onChatReceived(ChatReceiveListener listener) {
+        CHAT_RECEIVED.add(listener);
+    }
+
     /** Test and reload hook: stops every listener. */
     public static void clear() {
         TICKS.clear();
         KEYS.clear();
         COMMANDS.clear();
+        CHAT_SEND.clear();
+        CHAT_RECEIVED.clear();
     }
 }

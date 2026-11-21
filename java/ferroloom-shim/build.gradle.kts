@@ -37,6 +37,9 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(files(generatedJar))
+    // Component implements Brigadier's Message (26.3); compiling against and loading it need the
+    // jar on the test class path.
+    testImplementation(files(rootProject.file(".runtime/fabric/brigadier.jar")))
 }
 
 tasks.withType<JavaCompile> { options.release.set(25) }

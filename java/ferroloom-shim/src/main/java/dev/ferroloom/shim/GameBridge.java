@@ -1,5 +1,6 @@
 package dev.ferroloom.shim;
 
+import dev.ferroloom.api.ChatEvent;
 import dev.ferroloom.api.FerroApi;
 import dev.ferroloom.api.FerroEvents;
 import dev.ferroloom.api.FerroRegistrations;
@@ -98,6 +99,59 @@ public final class GameBridge {
 
     public static String hudLine() {
         return FerroRegistrations.hudLine();
+    }
+
+    /**
+     * Runs the send listeners for the engine's {@code client_chat} hook: {@code "C"} cancels the
+     * send, {@code "M<text>"} sends the modified text. The engine may not get a send hook at all;
+     * the caller treats every other answer as "send unchanged".
+     */
+    public static String onChatSend(String message) {
+        ShimRuntime.enterCallback();
+        try {
+            String current = message == null ? "" : message;
+            for (FerroEvents.ChatSendListener listener : List.copyOf(FerroEvents.CHAT_SEND)) {
+                try {
+                    String result = listener.onChatSend(current);
+                    if (result == null) return "C";
+                    current = result;
+                } catch (Throwable failure) {
+                    FAILED.add("chat-send: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.CHAT_SEND.remove(listener);
+                }
+            }
+            return "M" + current;
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
+    /**
+     * Runs the receive listeners for {@code client_chat_received}: {@code "C"} hides the line,
+     * {@code "M<text>"} shows that text instead, {@code "K"} keeps the engine's line.
+     */
+    public static String onChatReceived(boolean system, boolean overlay, String chatType,
+            String message, boolean hasPlayerMessage, String playerBody, boolean signed,
+            long timestampMillis) {
+        ShimRuntime.enterCallback();
+        try {
+            ChatEvent event = new ChatEvent(system, overlay, chatType, message,
+                    hasPlayerMessage, playerBody, signed, timestampMillis);
+            for (FerroEvents.ChatReceiveListener listener : List.copyOf(FerroEvents.CHAT_RECEIVED)) {
+                try {
+                    listener.onChatReceived(event);
+                } catch (Throwable failure) {
+                    FAILED.add("chat-received: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.CHAT_RECEIVED.remove(listener);
+                }
+            }
+            if (event.cancel) return "C";
+            return event.modified == null ? "K" : "M" + event.modified;
+        } finally {
+            ShimRuntime.exitCallback();
+        }
     }
 
     public static void onClientSetup() {

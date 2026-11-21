@@ -11,9 +11,10 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
 
 ## Modules present
 
-- **`fabric-event`** (`net.fabricmc.fabric.api.event.Event`): `register(T)` as upstream, plus a
-  `dispatch(Consumer<T>)` the owning module fires. Upstream's `invoker()` factory is not present.
-  A failing listener is logged and the others still run, so one broken mod cannot stop the rest.
+- **`fabric-api-base`** (`net.fabricmc.fabric.api.event.Event`, `EventFactory`): the upstream
+  shape โ€” `register(T)`, `invoker()`, phases and `addPhaseOrdering` โ€” adapted from Fabric API
+  (Apache-2.0). A failing listener is logged and the others still run, so one broken mod cannot
+  stop the rest.
 - **`fabric-key-binding-api-v1`** (`KeyMappingHelper.registerKeyMapping`): registers the mapping
   with the engine's `Registrar`. Upstream keeps it in a static list; here the mapping's
   translation key (`key.<mod>.<key>`) names the mod and key, and the 26.3 key code becomes a
@@ -25,6 +26,12 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
   (AFTER_CLIENT_LEVEL_CHANGE, fired at `client_level_load`). The level object is a hollow model:
   the dimension arrives in the hook, not through `ClientLevel` yet. Entity/chunk/block-entity
   events and the server side are not present.
+- **`fabric-message-api-v1`**: `ClientSendMessageEvents` and `ClientReceiveMessageEvents`, fired
+  from the engine's `client_chat` and `client_chat_received` hooks. The send side sees the raw
+  line and a leading `/` routes it to the command events. The receive side sees the flattened
+  text, a null sender and a minimal `PlayerChatMessage`/`ChatType.Bound`; a modified line is
+  plain text, so it loses the original styles. There is no server side and no title/subtitle
+  event.
 
 ## Deviations that affect mods
 
@@ -47,6 +54,13 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
    resolver reports as a duplicate mod.
 4. **No classpath mod discovery is relied on.** The API jar is not in the mods folder; it is
    compiled and staged separately, which keeps Fabric Loader's mod list deterministic.
+5. **A chat line crosses the bridge as plain text.** The engine's `Text` is flattened for the
+   Java events (literal content and children; an unresolved translation keeps its key or its
+   fallback) and a listener's replacement is rebuilt as a literal `Text`, so the original styles
+   are lost. The sender UUID becomes a null `GameProfile`: the engine hook has no profile.
+6. **Nested game types are named by their binary name in FerroFabric-API's source**
+   (`ChatType$Bound`). The generated shim omits the `InnerClasses` attribute, so Java cannot
+   write `ChatType.Bound`; the descriptor is the same and mods see upstream's type.
 
 ## Known inert mixins
 

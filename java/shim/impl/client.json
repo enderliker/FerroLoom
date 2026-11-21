@@ -10,7 +10,10 @@
     "net/minecraft/resources/Identifier",
     "net/minecraft/client/multiplayer/ClientLevel",
     "com/mojang/blaze3d/platform/InputConstants$Key",
-    "net/minecraft/client/KeyMapping$Category"
+    "net/minecraft/client/KeyMapping$Category",
+    "net/minecraft/network/chat/MutableComponent",
+    "net/minecraft/network/chat/PlayerChatMessage",
+    "net/minecraft/network/chat/ChatType$Bound"
   ],
   "methods": {
     "net/minecraft/client/Minecraft#getInstance()Lnet/minecraft/client/Minecraft;": {
@@ -90,6 +93,39 @@
     },
     "net/minecraft/client/KeyMapping$Category#register(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/KeyMapping$Category;": {
       "impl": "dev/ferroloom/shim/ShimImpl.categoryRegister"
+    },
+    "net/minecraft/network/chat/Component#literal(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.componentLiteral"
+    },
+    "net/minecraft/network/chat/Component#empty()Lnet/minecraft/network/chat/MutableComponent;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.componentEmpty"
+    },
+    "net/minecraft/network/chat/Component#getString()Ljava/lang/String;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.componentString"
+    },
+    "net/minecraft/network/chat/Component#copy()Lnet/minecraft/network/chat/MutableComponent;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.componentCopy"
+    },
+    "net/minecraft/network/chat/MutableComponent#append(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.componentAppendString"
+    },
+    "net/minecraft/network/chat/MutableComponent#append(Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/chat/MutableComponent;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.componentAppend"
+    },
+    "net/minecraft/network/chat/PlayerChatMessage#unsigned(Ljava/util/UUID;Ljava/lang/String;)Lnet/minecraft/network/chat/PlayerChatMessage;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.playerMessageUnsigned"
+    },
+    "net/minecraft/network/chat/PlayerChatMessage#signedContent()Ljava/lang/String;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.playerMessageSignedContent"
+    },
+    "net/minecraft/network/chat/ChatType$Bound#name()Lnet/minecraft/network/chat/Component;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.boundName"
+    },
+    "net/minecraft/network/chat/ChatType$Bound#chatType()Lnet/minecraft/core/Holder;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.boundChatType"
+    },
+    "net/minecraft/network/chat/ChatType$Bound#targetName()Ljava/util/Optional;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.boundTargetName"
     }
   }
 }

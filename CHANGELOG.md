@@ -5,6 +5,15 @@ All notable changes to FerroLoom. The version is the native mod's version in
 
 ## [Unreleased]
 
+### Added
+
+- FerroFabric-API's `fabric-message-api-v1`: `ClientSendMessageEvents` and
+  `ClientReceiveMessageEvents` through the engine's `client_chat` and `client_chat_received`
+  hooks. The shim models `Component`/`MutableComponent`, a minimal `PlayerChatMessage` and
+  `ChatType.Bound`, and its own minimal `GameProfile` (no authlib dependency).
+- The per-module builtin list now includes `fabric-key-binding-api-v1` and
+  `fabric-message-api-v1`, so a mod can depend on either module id directly.
+
 ## [0.1.0] — 2026-11-20
 
 The first working host: an embedded JVM, the real Fabric Loader, the generated shim and a real

@@ -79,6 +79,25 @@ public final class TestMods {
         return jar;
     }
 
+    /** A client mod that registers a send and a receive listener in onInitializeClient. */
+    public static Path clientMessageJar(Path modsDir) throws IOException {
+        String source = """
+                package msgmod;
+                public final class Client implements net.fabricmc.api.ClientModInitializer {
+                    @Override public void onInitializeClient() {
+                        net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.ALLOW_CHAT
+                                .register(message -> !message.equals("blocked"));
+                        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME
+                                .register((message, overlay) ->
+                                        System.setProperty("test.msg.seen",
+                                                message.getString() + ":" + overlay));
+                    }
+                }
+                """;
+        return jar(modsDir, "msgmod", "msgmod.Client", source, Map.of("client", "msgmod.Client"),
+                null, "\"fabric-message-api-v1\":\"*\"");
+    }
+
     /** A mod whose only content is a Mixin that doubles {@code Camera.getFov}. */
     public static Path fovMixinJar(Path modsDir) throws IOException {
         String source = """
