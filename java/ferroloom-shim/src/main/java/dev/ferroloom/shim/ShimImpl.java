@@ -226,6 +226,12 @@ public final class ShimImpl {
         return 31 * self.namespace.hashCode() + self.path.hashCode();
     }
 
+    /** Identifier's natural order, namespace then path, as 26.3 compares them. */
+    public static int identifierCompareTo(Identifier self, Identifier other) {
+        int namespace = self.namespace.compareTo(other.namespace);
+        return namespace != 0 ? namespace : self.path.compareTo(other.path);
+    }
+
     public static MutableComponent componentLiteral(String text) {
         MutableComponent component = new MutableComponent();
         COMPONENT_TEXT.put(component, text == null ? "" : text);

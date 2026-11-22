@@ -6,6 +6,7 @@ pub enum Op {
     PlayerPos = 2,
     Log = 3,
     Chat = 4,
+    ChatLine = 5,
     PanicForTest = 99,
 }
 
@@ -16,6 +17,7 @@ impl Op {
             2 => Some(Op::PlayerPos),
             3 => Some(Op::Log),
             4 => Some(Op::Chat),
+            5 => Some(Op::ChatLine),
             99 => Some(Op::PanicForTest),
             _ => None,
         }

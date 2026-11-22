@@ -62,6 +62,9 @@ class ShimSmokeTest {
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
         assertEquals("minecraft", Identifier.parse("stone").getNamespace());
+        assertEquals(0, a.compareTo(b));
+        assertTrue(Identifier.parse("minecraft:a").compareTo(Identifier.parse("minecraft:b")) < 0);
+        assertTrue(Identifier.parse("a:x").compareTo(Identifier.parse("b:x")) < 0);
     }
 
     @Test

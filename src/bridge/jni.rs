@@ -121,12 +121,7 @@ unsafe extern "system" fn ferroloom_call_string(
 ) -> jstring {
     let outcome = catch_unwind(AssertUnwindSafe(|| {
         let input = unsafe { java_string(env, text) }.unwrap_or_default();
-        let write = match Op::from_i32(op) {
-            Some(Op::Log) => Some(WriteOp::Log(input.clone())),
-            Some(Op::Chat) => Some(WriteOp::Chat(input.clone())),
-            _ => None,
-        };
-        if let Some(write) = write {
+        if let Some(write) = write_for_op(op, &input) {
             if let Err(error) = writes::enqueue_current(write) {
                 unsafe {
                     throw_class(
@@ -149,6 +144,17 @@ unsafe extern "system" fn ferroloom_call_string(
             unsafe { throw(env, &panic_message(payload)) };
             std::ptr::null_mut()
         }
+    }
+}
+
+/// The write a string op asks for: a log line, a chat sent to the server, or a client-only
+/// chat line. Other ops carry no string.
+pub(crate) fn write_for_op(op: i32, text: &str) -> Option<WriteOp> {
+    match Op::from_i32(op) {
+        Some(Op::Log) => Some(WriteOp::Log(text.to_string())),
+        Some(Op::Chat) => Some(WriteOp::Chat(text.to_string())),
+        Some(Op::ChatLine) => Some(WriteOp::ChatLine(text.to_string())),
+        _ => None,
     }
 }
 

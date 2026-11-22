@@ -8,6 +8,8 @@ use super::window::BridgeError;
 pub enum WriteOp {
     Log(String),
     Chat(String),
+    /// A line this client shows itself (`ClientHost::chat_line`), never sent to the server.
+    ChatLine(String),
     HudText {
         text: String,
         x: f32,

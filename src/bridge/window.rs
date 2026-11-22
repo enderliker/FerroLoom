@@ -10,6 +10,12 @@ pub trait EngineWindow {
     fn send_chat(&mut self, message: &str) {
         self.log(&format!("chat: {message}"));
     }
+
+    /// Shows a line on this client only (never sent to the server); windows that cannot may
+    /// fall back to the log.
+    fn chat_line(&mut self, message: &str) {
+        self.log(&format!("chat line: {message}"));
+    }
 }
 
 #[allow(dead_code)]

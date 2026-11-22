@@ -24,6 +24,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check out FerroFabric-API (the builtin the integration tests load)
+        uses: actions/checkout@v7
+        with:
+          repository: enderliker/FerroFabric-API
+          path: FerroFabric-API
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -31,9 +36,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Fetch the embedded runtime
         run: ./tools/fetch-runtime.sh
+      - name: Build the API jar the loader tests load
+        env:
+          FERROLOOM_REPO: ${{ github.workspace }}
+        run: bash ./FerroFabric-API/build.sh jar
       - name: Run the Java suites
         working-directory: java
-        run: ./gradlew test
+        run: >-
+          ./gradlew test
+          -PferroApiJar="$GITHUB_WORKSPACE/FerroFabric-API/build/libs/ferrofabric-api-26.3-ferro.1.jar"
 
   # The Rust crate needs the Horizon launcher: `cargo horizon-mod check` writes the pinned SDK
   # into .horizon/ and the launcher's toolchain builds it. Run those locally before opening a

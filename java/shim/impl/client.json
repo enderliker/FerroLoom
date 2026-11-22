@@ -88,6 +88,9 @@
     "net/minecraft/resources/Identifier#hashCode()I": {
       "impl": "dev/ferroloom/shim/ShimImpl.identifierHash"
     },
+    "net/minecraft/resources/Identifier#compareTo(Lnet/minecraft/resources/Identifier;)I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.identifierCompareTo"
+    },
     "com/mojang/blaze3d/platform/InputConstants$Key#getName()Ljava/lang/String;": {
       "impl": "dev/ferroloom/shim/ShimImpl.inputKeyName"
     },

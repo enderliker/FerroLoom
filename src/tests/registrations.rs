@@ -35,6 +35,23 @@ fn classpath_lists_every_jar_sorted() {
 }
 
 #[test]
+fn game_facing_jars_stay_off_the_parent_classpath() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("a.jar"), b"").unwrap();
+    std::fs::write(tmp.path().join("ferrofabric-api.jar"), b"").unwrap();
+    std::fs::write(tmp.path().join("ferro-shim.jar"), b"").unwrap();
+    std::fs::write(tmp.path().join("ferroloom-loader.jar"), b"").unwrap();
+
+    assert_eq!(
+        classpath(tmp.path()).unwrap(),
+        vec![
+            tmp.path().join("a.jar"),
+            tmp.path().join("ferroloom-loader.jar")
+        ]
+    );
+}
+
+#[test]
 fn a_dotted_key_id_is_parsed_and_described() {
     let report = PendingRegistrations::parse("KEY\tzoomx\tzoom\tkey.keyboard.v\n");
     assert_eq!(report.keys[0].mod_id, "zoomx");

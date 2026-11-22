@@ -5,7 +5,7 @@ struct Sink(Vec<String>, bool);
 impl WriteSink for Sink {
     fn apply(&mut self, op: WriteOp) -> Result<(), String> {
         match op {
-            WriteOp::Log(text) | WriteOp::Chat(text) => {
+            WriteOp::Log(text) | WriteOp::Chat(text) | WriteOp::ChatLine(text) => {
                 self.0.push(text);
                 if self.1 { Err("nope".into()) } else { Ok(()) }
             }
@@ -51,6 +51,18 @@ fn chat_and_log_keep_their_order() {
     let report = queue.drain(&mut sink);
     assert_eq!(report.applied, 2);
     assert_eq!(sink.0, vec!["hello", "pos=1"]);
+}
+
+#[test]
+fn a_chat_line_op_queues_a_client_only_line() {
+    match ferroloom::bridge::jni::write_for_op(5, "hello") {
+        Some(WriteOp::ChatLine(text)) => assert_eq!(text, "hello"),
+        _ => panic!("expected a client-only chat line"),
+    }
+    assert!(matches!(
+        ferroloom::bridge::jni::write_for_op(4, "x"),
+        Some(WriteOp::Chat(_))
+    ));
 }
 
 #[test]

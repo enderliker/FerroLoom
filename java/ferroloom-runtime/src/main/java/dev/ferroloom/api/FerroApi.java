@@ -6,6 +6,7 @@ import dev.ferroloom.runtime.FerroNative;
 public final class FerroApi {
     private static final int OP_LOG = 3;
     private static final int OP_CHAT = 4;
+    private static final int OP_CHAT_LINE = 5;
 
     private FerroApi() {}
 
@@ -35,6 +36,15 @@ public final class FerroApi {
             FerroNative.callString(OP_CHAT, message);
         } catch (Throwable unavailable) {
             System.err.println("[ferroloom] chat unavailable: " + message);
+        }
+    }
+
+    /** Shows a line on this client only (command feedback, an error); nothing is sent. */
+    public static void chatLine(String message) {
+        try {
+            FerroNative.callString(OP_CHAT_LINE, message);
+        } catch (Throwable unavailable) {
+            System.err.println("[ferroloom] chat line: " + message);
         }
     }
 }

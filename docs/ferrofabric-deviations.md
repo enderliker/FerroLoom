@@ -28,7 +28,10 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
   events and the server side are not present.
 - **`fabric-message-api-v1`**: `ClientSendMessageEvents` and `ClientReceiveMessageEvents`, fired
   from the engine's `client_chat` and `client_chat_received` hooks. The send side sees the raw
-  line and a leading `/` routes it to the command events. The receive side sees the flattened
+  line; a leading `/` routes it to the command events in the bridge, but the engine raises
+  `client_chat` only for chat typed in the chat screen, never for a `/` line or mod-sent chat, so
+  the command-send events (`ALLOW_COMMAND`, `MODIFY_COMMAND`, `COMMAND`, `COMMAND_CANCELED`) do
+  not fire in game. They stay present for source compatibility and are documented as inert. The receive side sees the flattened
   text, a null sender and a minimal `PlayerChatMessage`/`ChatType.Bound`; a modified line is
   plain text, so it loses the original styles. There is no server side and no title/subtitle
   event.

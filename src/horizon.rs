@@ -62,6 +62,13 @@ impl EngineWindow for ClientWindow<'_> {
             Err(reason) => log_line(&format!("chat failed: {reason}")),
         }
     }
+
+    fn chat_line(&mut self, message: &str) {
+        match self.host.chat_line(mod_api::Text::literal(message)) {
+            Ok(()) => log_line(&format!("chat line: {message}")),
+            Err(reason) => log_line(&format!("chat line failed: {reason}")),
+        }
+    }
 }
 
 pub fn register(context: &RegistrationContext, registrar: &mut dyn Registrar) {
@@ -692,6 +699,10 @@ impl WriteSink for HostSink<'_> {
                 Ok(())
             }
             WriteOp::Chat(text) => self.host.send_chat(&text),
+            WriteOp::ChatLine(text) => match self.host.chat_line(mod_api::Text::literal(&text)) {
+                Ok(()) => Ok(()),
+                Err(reason) => Err(format!("chat line failed: {reason}")),
+            },
             WriteOp::HudText { .. } | WriteOp::HudFill { .. } | WriteOp::HudFillGradient { .. } => {
                 Err("a HUD draw outside the HUD layer".to_string())
             }
@@ -773,6 +784,10 @@ impl WriteSink for HudSink<'_> {
             }
             WriteOp::Chat(text) => {
                 log_line(&format!("chat (draw hook): {text}"));
+                Ok(())
+            }
+            WriteOp::ChatLine(text) => {
+                log_line(&format!("chat line (draw hook): {text}"));
                 Ok(())
             }
             WriteOp::HudText {

@@ -79,7 +79,10 @@ impl PendingRegistrations {
     }
 }
 
-/// Every jar the JVM must see, in a stable order: loader, its libraries, the shim and ours.
+/// Every jar the JVM must see on the parent class loader, in a stable order: the loader, its
+/// libraries and FerroLoom's own runtime. The shim and FerroFabric-API are game-facing and are
+/// defined by Knot alone (`-Dferro.apiJar` and `fabric.gameJarPath.client`); keeping them off
+/// the parent path is what gives a mod one class identity.
 pub fn classpath(lib_dir: &Path) -> Result<Vec<PathBuf>, String> {
     let entries = std::fs::read_dir(lib_dir)
         .map_err(|error| format!("could not read {}: {error}", lib_dir.display()))?;
@@ -87,10 +90,19 @@ pub fn classpath(lib_dir: &Path) -> Result<Vec<PathBuf>, String> {
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "jar"))
+        .filter(|path| !is_game_facing(path))
         .collect();
     jars.sort();
     if jars.is_empty() {
         return Err(format!("no jars in {}", lib_dir.display()));
     }
     Ok(jars)
+}
+
+/// The two jars Knot must own; the staged names are fixed by `tools/stage.sh`.
+fn is_game_facing(path: &Path) -> bool {
+    matches!(
+        path.file_name().and_then(|name| name.to_str()),
+        Some("ferro-shim.jar" | "ferrofabric-api.jar")
+    )
 }
