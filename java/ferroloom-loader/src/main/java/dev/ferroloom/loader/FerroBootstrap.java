@@ -174,6 +174,25 @@ public final class FerroBootstrap {
         return result instanceof Boolean handled && handled;
     }
 
+    public static int onUseBlock(int hand, int x, int y, int z, int faceX, int faceY, int faceZ,
+            int count) {
+        Object result = invoke(gameMethod("onUseBlock", int.class, int.class, int.class, int.class,
+                int.class, int.class, int.class, int.class),
+                hand, x, y, z, faceX, faceY, faceZ, count);
+        return result instanceof Integer code ? code : 0;
+    }
+
+    public static int onUseItem(int hand, int count) {
+        Object result = invoke(gameMethod("onUseItem", int.class, int.class), hand, count);
+        return result instanceof Integer code ? code : 0;
+    }
+
+    public static int onUseEntity(int hand, int entityId, int count) {
+        Object result = invoke(gameMethod("onUseEntity", int.class, int.class, int.class),
+                hand, entityId, count);
+        return result instanceof Integer code ? code : 0;
+    }
+
     public static String hudLine() {
         Object line = invoke(gameMethod("hudLine"), new Object[0]);
         return line instanceof String text ? text : "";

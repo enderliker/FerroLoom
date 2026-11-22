@@ -26,6 +26,33 @@ final class Fixtures {
                 "java/lang/Object", null, methods);
     }
 
+    /** An interface with one uninitialised {@code public static final} field. */
+    static byte[] staticFieldInterface(String name, String field, String desc) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V25, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, name, null,
+                "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL, field, desc, null, null).visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** A class whose static {@code value()} returns a fresh {@code type}. */
+    static byte[] valueCall(String name, String type) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V25, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "value",
+                "()L" + type + ";", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, type);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, type, "<init>", "()V", false);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     /** A concrete class that implements {@code iface} by calling its only method. */
     static byte[] implementor(String name, String iface) {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);

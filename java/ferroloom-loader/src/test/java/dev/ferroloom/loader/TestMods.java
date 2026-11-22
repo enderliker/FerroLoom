@@ -98,6 +98,35 @@ public final class TestMods {
                 null, "\"fabric-message-api-v1\":\"*\"");
     }
 
+    /** A client mod that registers the three client interaction callbacks. */
+    public static Path interactionJar(Path modsDir) throws IOException {
+        String source = """
+                package actmod;
+                public final class Client implements net.fabricmc.api.ClientModInitializer {
+                    @Override public void onInitializeClient() {
+                        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(
+                                (player, level, hand, hit) ->
+                                        hit.getBlockPos().getX() == 3
+                                                && hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                                                ? net.minecraft.world.InteractionResult.SUCCESS
+                                                : net.minecraft.world.InteractionResult.PASS);
+                        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register(
+                                (player, level, hand) ->
+                                        hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                                                ? net.minecraft.world.InteractionResult.SUCCESS_SERVER
+                                                : net.minecraft.world.InteractionResult.PASS);
+                        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register(
+                                (player, level, hand, entity, hit) ->
+                                        entity.getId() == 7
+                                                ? net.minecraft.world.InteractionResult.CONSUME
+                                                : net.minecraft.world.InteractionResult.PASS);
+                    }
+                }
+                """;
+        return jar(modsDir, "actmod", "actmod.Client", source, Map.of("client", "actmod.Client"),
+                null, "\"fabric-events-interaction-v0\":\"*\"");
+    }
+
     /** A client mod that registers one Brigadier command through the Fabric command API. */
     public static Path commandJar(Path modsDir) throws IOException {
         String source = """

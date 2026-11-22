@@ -354,6 +354,154 @@ pub fn client_chat_received(
     }
 }
 
+/// The code a Java interaction listener returns, mapped to the engine's result.
+pub(crate) fn interaction_result(code: i32) -> mod_api::InteractionResult {
+    match code {
+        1 => mod_api::InteractionResult::Success,
+        2 => mod_api::InteractionResult::SuccessServer,
+        3 => mod_api::InteractionResult::Consume,
+        4 => mod_api::InteractionResult::Fail,
+        5 => mod_api::InteractionResult::TryWithEmptyHand,
+        _ => mod_api::InteractionResult::Pass,
+    }
+}
+
+/// A pass leaves the engine's own click in place; any other result cancels it with that value.
+pub(crate) fn apply_click_result(result: &mut mod_api::InteractionResult, code: i32) -> Flow {
+    if code == 0 {
+        Flow::Continue
+    } else {
+        *result = interaction_result(code);
+        Flow::Cancel
+    }
+}
+
+fn hand_index(hand: mod_api::Hand) -> i32 {
+    match hand {
+        mod_api::Hand::Off => 1,
+        mod_api::Hand::Main => 0,
+    }
+}
+
+/// FerroLoom is a client-only host: a both-side hook runs its Java listeners on the client half
+/// only, so one click does not call them twice.
+fn client_side(host: mod_api::HostSide<'_>) -> Option<&mut dyn ClientHost> {
+    match host {
+        mod_api::HostSide::Client(client) => Some(client),
+        mod_api::HostSide::Server(_) => None,
+    }
+}
+
+pub fn right_click_block(
+    host: mod_api::HostSide<'_>,
+    event: &mut mod_api::RightClickBlockEvent<'_>,
+) -> Flow {
+    let Some(client) = client_side(host) else {
+        return Flow::Continue;
+    };
+    let Some(jvm) = JVM.get() else {
+        return Flow::Continue;
+    };
+    let click = event.click;
+    let [x, y, z] = click.pos;
+    let [face_x, face_y, face_z] = click.hit.face;
+    let count = click.stack.map_or(0, |stack| stack.count() as i32);
+    let mut writes = WriteQueue::new();
+    let outcome = with_queue(&mut writes, || {
+        jvm.call_static_int(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "onUseBlock",
+            "(IIIIIIII)I",
+            &[
+                Arg::Int(hand_index(click.hand)),
+                Arg::Int(x),
+                Arg::Int(y),
+                Arg::Int(z),
+                Arg::Int(face_x),
+                Arg::Int(face_y),
+                Arg::Int(face_z),
+                Arg::Int(count),
+            ],
+        )
+    });
+    let mut sink = HostSink { host: client };
+    log_drain(writes.drain(&mut sink));
+    match outcome {
+        Ok(code) => apply_click_result(event.cancellation_result, code),
+        Err(error) => {
+            log_line(&format!("right_click_block failed: {error}"));
+            Flow::Continue
+        }
+    }
+}
+
+pub fn right_click_item(
+    host: mod_api::HostSide<'_>,
+    event: &mut mod_api::RightClickItemEvent<'_>,
+) -> Flow {
+    let Some(client) = client_side(host) else {
+        return Flow::Continue;
+    };
+    let Some(jvm) = JVM.get() else {
+        return Flow::Continue;
+    };
+    let count = event.click.stack.count() as i32;
+    let mut writes = WriteQueue::new();
+    let outcome = with_queue(&mut writes, || {
+        jvm.call_static_int(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "onUseItem",
+            "(II)I",
+            &[Arg::Int(hand_index(event.click.hand)), Arg::Int(count)],
+        )
+    });
+    let mut sink = HostSink { host: client };
+    log_drain(writes.drain(&mut sink));
+    match outcome {
+        Ok(code) => apply_click_result(event.cancellation_result, code),
+        Err(error) => {
+            log_line(&format!("right_click_item failed: {error}"));
+            Flow::Continue
+        }
+    }
+}
+
+pub fn entity_interact(
+    host: mod_api::HostSide<'_>,
+    event: &mut mod_api::EntityInteractEvent<'_>,
+) -> Option<mod_api::InteractionResult> {
+    let Some(client) = client_side(host) else {
+        return None;
+    };
+    let Some(jvm) = JVM.get() else {
+        return None;
+    };
+    let count = event.stack.map_or(0, |stack| stack.count() as i32);
+    let mut writes = WriteQueue::new();
+    let outcome = with_queue(&mut writes, || {
+        jvm.call_static_int(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "onUseEntity",
+            "(III)I",
+            &[
+                Arg::Int(hand_index(event.hand)),
+                Arg::Int(event.entity),
+                Arg::Int(count),
+            ],
+        )
+    });
+    let mut sink = HostSink { host: client };
+    log_drain(writes.drain(&mut sink));
+    match outcome {
+        Ok(0) => None,
+        Ok(code) => Some(interaction_result(code)),
+        Err(error) => {
+            log_line(&format!("entity_interact failed: {error}"));
+            None
+        }
+    }
+}
+
 pub fn client_stopping(host: &mut dyn ClientHost) {
     log_line("client stopping");
     lifecycle(host, "onClientStopping", "()V", &[]);

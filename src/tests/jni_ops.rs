@@ -21,6 +21,25 @@ fn a_fresh_thread_attaches_and_calls() {
 }
 
 #[test]
+fn a_static_int_call_returns_the_java_value() {
+    let Some(jvm) = super::jvm() else {
+        eprintln!("skip: no JDK or runtime jar");
+        return;
+    };
+
+    let value = jvm
+        .call_static_int(
+            "java/lang/Integer",
+            "parseInt",
+            "(Ljava/lang/String;)I",
+            &[Arg::Text("41".to_string())],
+        )
+        .expect("int call");
+
+    assert_eq!(value, 41);
+}
+
+#[test]
 fn ping_round_trips_and_panic_becomes_a_java_exception() {
     let Some(jvm) = super::jvm() else {
         eprintln!("skip: no JDK or runtime jar");

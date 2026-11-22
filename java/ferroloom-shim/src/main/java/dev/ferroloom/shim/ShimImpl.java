@@ -17,13 +17,24 @@ import java.util.UUID;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.ChatType$Bound;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Hand-written bodies the generated shim classes call; never Mojang code. */
 public final class ShimImpl {
@@ -275,5 +286,161 @@ public final class ShimImpl {
     @SuppressWarnings("rawtypes")
     public static Optional boundTargetName(ChatType$Bound self) {
         return self.targetName;
+    }
+
+    // The message bus and the interaction bridge use these codes; both ends live in FerroLoom.
+    public static final int RESULT_PASS = 0;
+    public static final int RESULT_SUCCESS = 1;
+    public static final int RESULT_SUCCESS_SERVER = 2;
+    public static final int RESULT_CONSUME = 3;
+    public static final int RESULT_FAIL = 4;
+    public static final int RESULT_TRY_EMPTY_HAND = 5;
+
+    public static net.minecraft.world.InteractionResult$Success successResult() {
+        return new net.minecraft.world.InteractionResult$Success(null, null);
+    }
+
+    public static net.minecraft.world.InteractionResult$Success successServerResult() {
+        return new net.minecraft.world.InteractionResult$Success(null, null);
+    }
+
+    public static net.minecraft.world.InteractionResult$Success consumeResult() {
+        return new net.minecraft.world.InteractionResult$Success(null, null);
+    }
+
+    public static net.minecraft.world.InteractionResult$Fail failResult() {
+        return new net.minecraft.world.InteractionResult$Fail();
+    }
+
+    public static net.minecraft.world.InteractionResult$Pass passResult() {
+        return new net.minecraft.world.InteractionResult$Pass();
+    }
+
+    public static net.minecraft.world.InteractionResult$TryEmptyHandInteraction tryEmptyHandResult() {
+        return new net.minecraft.world.InteractionResult$TryEmptyHandInteraction();
+    }
+
+    /** The record's canonical constructor; the shim keeps no swing source or item context. */
+    public static void successInit(net.minecraft.world.InteractionResult$Success self,
+            net.minecraft.world.InteractionResult$SwingSource swingSource,
+            net.minecraft.world.InteractionResult$ItemContext itemContext) {}
+
+    public static boolean resultConsumesAction(InteractionResult self) {
+        return self == InteractionResult.SUCCESS
+                || self == InteractionResult.SUCCESS_SERVER
+                || self == InteractionResult.CONSUME;
+    }
+
+    /** The code a {@code FerroEvents} interaction listener returns for a mod's result. */
+    public static int resultCode(InteractionResult result) {
+        if (result == InteractionResult.SUCCESS) return RESULT_SUCCESS;
+        if (result == InteractionResult.SUCCESS_SERVER) return RESULT_SUCCESS_SERVER;
+        if (result == InteractionResult.CONSUME) return RESULT_CONSUME;
+        if (result == InteractionResult.FAIL) return RESULT_FAIL;
+        if (result == InteractionResult.TRY_WITH_EMPTY_HAND) return RESULT_TRY_EMPTY_HAND;
+        return RESULT_PASS;
+    }
+
+    public static InteractionHand hand(int index) {
+        return index == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    public static BlockPos blockPos(int x, int y, int z) {
+        BlockPos pos = new BlockPos();
+        pos.x = x;
+        pos.y = y;
+        pos.z = z;
+        return pos;
+    }
+
+    public static Vec3 vec3(double x, double y, double z) {
+        Vec3 vec = new Vec3();
+        vec.x = x;
+        vec.y = y;
+        vec.z = z;
+        return vec;
+    }
+
+    public static Direction direction(int x, int y, int z) {
+        if (x > 0) return Direction.EAST;
+        if (x < 0) return Direction.WEST;
+        if (y > 0) return Direction.UP;
+        if (y < 0) return Direction.DOWN;
+        if (z > 0) return Direction.SOUTH;
+        return Direction.NORTH;
+    }
+
+    public static BlockHitResult blockHit(int x, int y, int z, int faceX, int faceY, int faceZ,
+            double hitX, double hitY, double hitZ) {
+        BlockHitResult hit = new BlockHitResult();
+        hit.blockPos = blockPos(x, y, z);
+        hit.direction = direction(faceX, faceY, faceZ);
+        hit.location = vec3(hitX, hitY, hitZ);
+        return hit;
+    }
+
+    public static int vecX(Vec3i self) {
+        return self.x;
+    }
+
+    public static int vecY(Vec3i self) {
+        return self.y;
+    }
+
+    public static int vecZ(Vec3i self) {
+        return self.z;
+    }
+
+    public static BlockPos hitBlockPos(BlockHitResult self) {
+        return self.blockPos;
+    }
+
+    public static Direction hitDirection(BlockHitResult self) {
+        return self.direction;
+    }
+
+    public static Vec3 hitLocation(HitResult self) {
+        return self.location;
+    }
+
+    /** The stack carries its count only; its item identity is not modelled yet. */
+    public static ItemStack itemStack(int count) {
+        ItemStack stack = new ItemStack();
+        stack.count = Math.max(count, 0);
+        return stack;
+    }
+
+    public static ItemStack emptyStack() {
+        return itemStack(0);
+    }
+
+    public static int stackCount(ItemStack self) {
+        return self == null ? 0 : self.count;
+    }
+
+    public static boolean stackEmpty(ItemStack self) {
+        return self == null || self.count <= 0;
+    }
+
+    /** A target entity carrying only the engine id the hook reported. */
+    public static Entity entity(int id) {
+        LocalPlayer entity = new LocalPlayer();
+        entity.id = id;
+        return entity;
+    }
+
+    public static EntityHitResult entityHit(Entity entity) {
+        EntityHitResult hit = new EntityHitResult();
+        hit.entity = entity;
+        hit.location = vec3(0.0, 0.0, 0.0);
+        return hit;
+    }
+
+    public static Entity hitEntity(EntityHitResult self) {
+        return self.entity;
+    }
+
+    public static int entityId(Entity self) {
+        return self.id;
     }
 }

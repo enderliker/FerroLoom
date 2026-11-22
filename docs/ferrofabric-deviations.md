@@ -38,6 +38,13 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
   typed line through it in the `command` hook before the dev command listeners and the server.
   The `CommandBuildContext` is null until a registry bridge exists, and feedback/errors go to
   chat.
+- **`fabric-events-interaction-v0`**: `UseBlockCallback`, `UseItemCallback` and
+  `UseEntityCallback`, fired from `right_click_block`, `right_click_item` and `entity_interact`
+  on the client half. A non-PASS `InteractionResult` cancels the click with that result; PASS
+  leaves the engine's own handling. The attack callbacks need server-side hooks and are not
+  provided. The shim models `InteractionResult`'s constants (initialised from an impl table, since
+  the original static initialiser is not copied), a minimal `BlockHitResult`/`EntityHitResult`,
+  an `Entity` carrying only its id and an `ItemStack` carrying only its count.
 
 ## Deviations that affect mods
 
@@ -64,7 +71,12 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
    Java events (literal content and children; an unresolved translation keeps its key or its
    fallback) and a listener's replacement is rebuilt as a literal `Text`, so the original styles
    are lost. The sender UUID becomes a null `GameProfile`: the engine hook has no profile.
-6. **Nested game types are named by their binary name in FerroFabric-API's source**
+6. **An interaction callback runs on the client half only.** The engine's `right_click_block`,
+   `right_click_item` and `entity_interact` hooks fire on both logical sides; FerroLoom dispatches
+   them on the client host only, because the host has no server half to answer with. The callback
+   objects are minimal: the player and level come from the synthetic client, an entity carries its
+   id, a stack its count, and the hit location is the block centre.
+7. **Nested game types are named by their binary name in FerroFabric-API's source**
    (`ChatType$Bound`). The generated shim omits the `InnerClasses` attribute, so Java cannot
    write `ChatType.Bound`; the descriptor is the same and mods see upstream's type.
 

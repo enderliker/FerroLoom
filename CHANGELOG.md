@@ -14,6 +14,11 @@ All notable changes to FerroLoom. The version is the native mod's version in
 - FerroFabric-API's `fabric-command-api-v2`: client commands over Brigadier 1.3.11. The
   `register_client_commands` hook lists the dispatcher's usages to the engine, and the `command`
   hook runs them before the dev listeners and the server.
+- FerroFabric-API's `fabric-events-interaction-v0`: `UseBlockCallback`, `UseItemCallback` and
+  `UseEntityCallback` over `right_click_block`, `right_click_item` and `entity_interact` on the
+  client half; a non-PASS result cancels the click. The shim models `InteractionResult`, the hit
+  results, a minimal entity and item stack, and the generator can initialise static fields from
+  an impl table (`InteractionResult`'s constants, `ItemStack.EMPTY`).
 - The per-module builtin list now includes `fabric-key-binding-api-v1`,
   `fabric-message-api-v1` and `fabric-command-api-v2`, so a mod can depend on any module id
   directly.

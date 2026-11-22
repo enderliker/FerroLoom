@@ -17,8 +17,9 @@ use mod_api::runtime::Flow;
 use mod_api::{
     ClientChatEvent, ClientChatReceivedEvent, ClientHost, ClientLevelLoadEvent,
     ClientLevelUnloadEvent, ClientSetupEvent, ClientStoppingEvent, ClientTickPreEvent,
-    CommandEvent, ComputeFovModifierEvent, GuiLayerDrawEvent, Hooks, RegisterClientCommandsEvent,
-    RegisterGuiLayersEvent, Registrar, RegistrationContext,
+    CommandEvent, ComputeFovModifierEvent, EntityInteractEvent, GuiLayerDrawEvent, Hooks, HostSide,
+    RegisterClientCommandsEvent, RegisterGuiLayersEvent, Registrar, RegistrationContext,
+    RightClickBlockEvent, RightClickItemEvent,
 };
 
 #[derive(Default)]
@@ -116,6 +117,43 @@ impl Hooks for Mod {
         horizon::client_tick(host);
         #[cfg(target_arch = "wasm32")]
         let _ = host;
+    }
+
+    fn right_click_block(&self, host: HostSide<'_>, event: &mut RightClickBlockEvent<'_>) -> Flow {
+        #[cfg(not(target_arch = "wasm32"))]
+        let flow = horizon::right_click_block(host, event);
+        #[cfg(target_arch = "wasm32")]
+        let flow = {
+            let _ = (host, event);
+            Flow::Continue
+        };
+        flow
+    }
+
+    fn right_click_item(&self, host: HostSide<'_>, event: &mut RightClickItemEvent<'_>) -> Flow {
+        #[cfg(not(target_arch = "wasm32"))]
+        let flow = horizon::right_click_item(host, event);
+        #[cfg(target_arch = "wasm32")]
+        let flow = {
+            let _ = (host, event);
+            Flow::Continue
+        };
+        flow
+    }
+
+    fn entity_interact(
+        &self,
+        host: HostSide<'_>,
+        event: &mut EntityInteractEvent<'_>,
+    ) -> Option<mod_api::InteractionResult> {
+        #[cfg(not(target_arch = "wasm32"))]
+        let result = horizon::entity_interact(host, event);
+        #[cfg(target_arch = "wasm32")]
+        let result = {
+            let _ = (host, event);
+            None
+        };
+        result
     }
 
     fn client_chat(&self, host: &mut dyn ClientHost, event: &mut ClientChatEvent<'_>) -> Flow {

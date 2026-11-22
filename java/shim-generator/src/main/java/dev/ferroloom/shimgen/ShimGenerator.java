@@ -120,6 +120,7 @@ public final class ShimGenerator {
         }
 
         if (isEnum) addEnumSupport(out, in);
+        if (!isEnum) addStaticFieldInit(out, in, tables);
         if (tables.isConstructible(in.name) && (in.access & Opcodes.ACC_INTERFACE) == 0) {
             out.methods.add(constructor(in.name, in.superName));
         }
@@ -186,7 +187,32 @@ public final class ShimGenerator {
         return ctor;
     }
 
-    private static void addEnumSupport(ClassNode out, ClassNode in) {
+    /**
+ * Initialises the static fields a table names, since the original {@code <clinit>} is never
+ * copied. Used for constants an interface must expose (26.3's {@code InteractionResult} holds its
+ * results in interface fields) and for singletons such as {@code ItemStack.EMPTY}.
+ */
+private static void addStaticFieldInit(ClassNode out, ClassNode in, ImplTables tables) {
+    MethodNode clinit = null;
+    for (FieldNode field : out.fields) {
+        if ((field.access & Opcodes.ACC_STATIC) == 0) continue;
+        ImplTables.Impl impl = tables.staticField(in.name + "#" + field.name);
+        if (impl == null) continue;
+        if (clinit == null) {
+            clinit = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        }
+        clinit.visitMethodInsn(Opcodes.INVOKESTATIC, impl.owner(), impl.method(),
+                "()" + field.desc, false);
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, out.name, field.name, field.desc);
+    }
+    if (clinit != null) {
+        clinit.visitInsn(Opcodes.RETURN);
+        clinit.visitMaxs(0, 0);
+        out.methods.add(clinit);
+    }
+}
+
+private static void addEnumSupport(ClassNode out, ClassNode in) {
         List<FieldNode> constants = in.fields.stream()
                 .filter(f -> (f.access & Opcodes.ACC_ENUM) != 0)
                 .toList();

@@ -162,6 +162,13 @@ enum Task {
         args: Vec<Arg>,
         reply: Sender<Result<bool, JvmError>>,
     },
+    Int {
+        class: String,
+        method: String,
+        signature: String,
+        args: Vec<Arg>,
+        reply: Sender<Result<i32, JvmError>>,
+    },
     Float {
         class: String,
         method: String,
@@ -285,6 +292,26 @@ impl Jvm {
     ) -> Result<bool, JvmError> {
         let (reply, response) = mpsc::channel();
         self.request(Task::Bool {
+            class: class.to_string(),
+            method: method.to_string(),
+            signature: signature.to_string(),
+            args: args.to_vec(),
+            reply,
+        })?;
+        response.recv().map_err(|_| JvmError::Jni {
+            reason: "the JVM thread dropped the call".to_string(),
+        })?
+    }
+
+    pub fn call_static_int(
+        &self,
+        class: &str,
+        method: &str,
+        signature: &str,
+        args: &[Arg],
+    ) -> Result<i32, JvmError> {
+        let (reply, response) = mpsc::channel();
+        self.request(Task::Int {
             class: class.to_string(),
             method: method.to_string(),
             signature: signature.to_string(),
@@ -467,6 +494,15 @@ fn execute(env: *mut JNIEnv, task: Task) {
         } => {
             let _ = reply.send(unsafe { call_bool_env(env, &class, &method, &signature, &args) });
         }
+        Task::Int {
+            class,
+            method,
+            signature,
+            args,
+            reply,
+        } => {
+            let _ = reply.send(unsafe { call_int_env(env, &class, &method, &signature, &args) });
+        }
         Task::Float {
             class,
             method,
@@ -556,6 +592,29 @@ unsafe fn call_bool_env(
     match exception {
         Some(error) => Err(error),
         None => Ok(value != 0),
+    }
+}
+
+unsafe fn call_int_env(
+    env: *mut JNIEnv,
+    class: &str,
+    method: &str,
+    signature: &str,
+    args: &[Arg],
+) -> Result<i32, JvmError> {
+    let class = unsafe { find_class(env, class)? };
+    let method = unsafe { static_method(env, class, method, signature)? };
+    let (args, strings) = jvalues(env, args)?;
+    let call = unsafe { (**env).CallStaticIntMethodA }.ok_or_else(|| JvmError::Jni {
+        reason: "CallStaticIntMethodA is missing".to_string(),
+    })?;
+    let value = unsafe { call(env, class, method, args.as_ptr()) };
+    let exception = unsafe { take_exception(env) };
+    free_jstrings(env, strings);
+    unsafe { delete(env, class as jobject) };
+    match exception {
+        Some(error) => Err(error),
+        None => Ok(value),
     }
 }
 

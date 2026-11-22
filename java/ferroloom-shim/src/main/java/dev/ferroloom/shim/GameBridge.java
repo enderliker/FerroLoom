@@ -201,6 +201,76 @@ public final class GameBridge {
         }
     }
 
+    /**
+     * Runs the use-block listeners for {@code right_click_block}. The first non-zero code wins;
+     * zero (pass) leaves the engine's own block and item use in place.
+     */
+    public static int onUseBlock(int hand, int x, int y, int z, int faceX, int faceY, int faceZ,
+            int count) {
+        ShimRuntime.enterCallback();
+        try {
+            for (FerroEvents.UseBlockListener listener : List.copyOf(FerroEvents.USE_BLOCK)) {
+                try {
+                    int result = listener.onUseBlock(hand, x, y, z, faceX, faceY, faceZ, count);
+                    if (result != 0) {
+                        return result;
+                    }
+                } catch (Throwable failure) {
+                    FAILED.add("use-block: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.USE_BLOCK.remove(listener);
+                }
+            }
+            return 0;
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
+    /** Runs the use-item listeners for {@code right_click_item}; see {@link #onUseBlock}. */
+    public static int onUseItem(int hand, int count) {
+        ShimRuntime.enterCallback();
+        try {
+            for (FerroEvents.UseItemListener listener : List.copyOf(FerroEvents.USE_ITEM)) {
+                try {
+                    int result = listener.onUseItem(hand, count);
+                    if (result != 0) {
+                        return result;
+                    }
+                } catch (Throwable failure) {
+                    FAILED.add("use-item: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.USE_ITEM.remove(listener);
+                }
+            }
+            return 0;
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
+    /** Runs the use-entity listeners for {@code entity_interact}; see {@link #onUseBlock}. */
+    public static int onUseEntity(int hand, int entityId, int count) {
+        ShimRuntime.enterCallback();
+        try {
+            for (FerroEvents.UseEntityListener listener : List.copyOf(FerroEvents.USE_ENTITY)) {
+                try {
+                    int result = listener.onUseEntity(hand, entityId, count);
+                    if (result != 0) {
+                        return result;
+                    }
+                } catch (Throwable failure) {
+                    FAILED.add("use-entity: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.USE_ENTITY.remove(listener);
+                }
+            }
+            return 0;
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
     public static void onClientSetup() {
         installClient();
         // The client entrypoints already ran during registration, where their keys could reach

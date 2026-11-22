@@ -21,6 +21,7 @@ final class ImplTableJson {
     static ImplTables load(Path implDir) {
         if (!Files.isDirectory(implDir)) return ImplTables.empty();
         Map<String, ImplTables.Impl> methods = new HashMap<>();
+        Map<String, ImplTables.Impl> staticFields = new HashMap<>();
         java.util.Set<String> constructible = new java.util.HashSet<>();
         try (var files = Files.list(implDir)) {
             for (Path f : files.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList()) {
@@ -33,19 +34,29 @@ final class ImplTableJson {
                 Object rows = object.get("methods");
                 if (rows instanceof Map<?, ?> table) {
                     for (Map.Entry<?, ?> entry : table.entrySet()) {
-                        Object row = entry.getValue();
-                        if (!(row instanceof Map<?, ?> fields)) continue;
-                        String target = String.valueOf(fields.get("impl"));
-                        int dot = target.lastIndexOf('.');
-                        methods.put(String.valueOf(entry.getKey()),
-                                new ImplTables.Impl(target.substring(0, dot), target.substring(dot + 1)));
+                        ImplTables.Impl impl = row(entry.getValue());
+                        if (impl != null) methods.put(String.valueOf(entry.getKey()), impl);
+                    }
+                }
+                Object staticRows = object.get("static_fields");
+                if (staticRows instanceof Map<?, ?> table) {
+                    for (Map.Entry<?, ?> entry : table.entrySet()) {
+                        ImplTables.Impl impl = row(entry.getValue());
+                        if (impl != null) staticFields.put(String.valueOf(entry.getKey()), impl);
                     }
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return ImplTables.of(methods).withConstructible(constructible);
+        return ImplTables.of(methods).withConstructible(constructible).withStaticFields(staticFields);
+    }
+
+    private static ImplTables.Impl row(Object value) {
+        if (!(value instanceof Map<?, ?> fields)) return null;
+        String target = String.valueOf(fields.get("impl"));
+        int dot = target.lastIndexOf('.');
+        return new ImplTables.Impl(target.substring(0, dot), target.substring(dot + 1));
     }
 
     /** Recursive-descent reader for the JSON subset these tables use. */

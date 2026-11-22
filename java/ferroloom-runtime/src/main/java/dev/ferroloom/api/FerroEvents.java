@@ -45,6 +45,25 @@ public final class FerroEvents {
         boolean runCommand(String command);
     }
 
+    @FunctionalInterface
+    public interface UseBlockListener {
+        /** Returns the result code for the click: 0 pass, 1 success, 2 success-server,
+         *  3 consume, 4 fail, 5 try-with-empty-hand. */
+        int onUseBlock(int hand, int x, int y, int z, int faceX, int faceY, int faceZ, int count);
+    }
+
+    @FunctionalInterface
+    public interface UseItemListener {
+        /** Returns the result code for the click, as {@link UseBlockListener}. */
+        int onUseItem(int hand, int count);
+    }
+
+    @FunctionalInterface
+    public interface UseEntityListener {
+        /** Returns the result code for the click, as {@link UseBlockListener}. */
+        int onUseEntity(int hand, int entityId, int count);
+    }
+
     public static final List<TickListener> TICKS = new CopyOnWriteArrayList<>();
     public static final List<KeyListener> KEYS = new CopyOnWriteArrayList<>();
     public static final List<CommandListener> COMMANDS = new CopyOnWriteArrayList<>();
@@ -53,6 +72,9 @@ public final class FerroEvents {
     public static final List<CommandRegistrationListener> COMMAND_REGISTRATION =
             new CopyOnWriteArrayList<>();
     public static final List<ClientCommandListener> CLIENT_COMMANDS = new CopyOnWriteArrayList<>();
+    public static final List<UseBlockListener> USE_BLOCK = new CopyOnWriteArrayList<>();
+    public static final List<UseItemListener> USE_ITEM = new CopyOnWriteArrayList<>();
+    public static final List<UseEntityListener> USE_ENTITY = new CopyOnWriteArrayList<>();
 
     private FerroEvents() {}
 
@@ -84,6 +106,18 @@ public final class FerroEvents {
         CLIENT_COMMANDS.add(listener);
     }
 
+    public static void onUseBlock(UseBlockListener listener) {
+        USE_BLOCK.add(listener);
+    }
+
+    public static void onUseItem(UseItemListener listener) {
+        USE_ITEM.add(listener);
+    }
+
+    public static void onUseEntity(UseEntityListener listener) {
+        USE_ENTITY.add(listener);
+    }
+
     /** Test and reload hook: stops every listener. */
     public static void clear() {
         TICKS.clear();
@@ -93,5 +127,8 @@ public final class FerroEvents {
         CHAT_RECEIVED.clear();
         COMMAND_REGISTRATION.clear();
         CLIENT_COMMANDS.clear();
+        USE_BLOCK.clear();
+        USE_ITEM.clear();
+        USE_ENTITY.clear();
     }
 }

@@ -90,6 +90,21 @@ class ShimGeneratorTest {
     }
 
     @Test
+    void a_static_field_row_initialises_its_field_in_clinit() throws Exception {
+        byte[] value = Fixtures.clazz("example/Value", "java/lang/Object", null, List.of());
+        byte[] in = Fixtures.staticFieldInterface("example/Result", "CONST", "Lexample/Value;");
+        ImplTables tables = ImplTables.staticFields(Map.of(
+                "example/Result#CONST", new ImplTables.Impl("example/Calls", "value")));
+
+        byte[] out = ShimGenerator.generateClass(in, tables);
+        ClassLoader loader = Fixtures.loader(out, value, Fixtures.valueCall("example/Calls", "example/Value"));
+
+        Object constant = loader.loadClass("example.Result").getField("CONST").get(null);
+        assertNotNull(constant);
+        assertEquals("example.Value", constant.getClass().getName());
+    }
+
+    @Test
     void impl_tables_are_read_from_json() throws Exception {
         java.nio.file.Path impls = java.nio.file.Files.createTempDirectory("fl-impl");
         java.nio.file.Files.writeString(impls.resolve("client.json"), """
@@ -97,12 +112,16 @@ class ShimGeneratorTest {
                   "methods": {
                     "example/A#run()V": {"impl": "example/Calls.run"},
                     "example/A#fov(F)F": {"impl": "example/Calls.fov"}
+                  },
+                  "static_fields": {
+                    "example/A#CONST": {"impl": "example/Calls.value"}
                   } }
                 """);
         ImplTables tables = ImplTables.load(impls);
         assertTrue(tables.isConstructible("example/A"));
         assertEquals("example/Calls", tables.get("example/A#run()V").owner());
         assertEquals("fov", tables.get("example/A#fov(F)F").method());
+        assertEquals("value", tables.staticField("example/A#CONST").method());
     }
 
     @Test

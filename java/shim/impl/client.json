@@ -13,7 +13,15 @@
     "net/minecraft/client/KeyMapping$Category",
     "net/minecraft/network/chat/MutableComponent",
     "net/minecraft/network/chat/PlayerChatMessage",
-    "net/minecraft/network/chat/ChatType$Bound"
+    "net/minecraft/network/chat/ChatType$Bound",
+    "net/minecraft/core/BlockPos",
+    "net/minecraft/world/phys/BlockHitResult",
+    "net/minecraft/world/phys/EntityHitResult",
+    "net/minecraft/world/phys/Vec3",
+    "net/minecraft/world/item/ItemStack",
+    "net/minecraft/world/InteractionResult$Pass",
+    "net/minecraft/world/InteractionResult$Fail",
+    "net/minecraft/world/InteractionResult$TryEmptyHandInteraction"
   ],
   "methods": {
     "net/minecraft/client/Minecraft#getInstance()Lnet/minecraft/client/Minecraft;": {
@@ -126,6 +134,65 @@
     },
     "net/minecraft/network/chat/ChatType$Bound#targetName()Ljava/util/Optional;": {
       "impl": "dev/ferroloom/shim/ShimImpl.boundTargetName"
+    },
+    "net/minecraft/world/InteractionResult#consumesAction()Z": {
+      "impl": "dev/ferroloom/shim/ShimImpl.resultConsumesAction"
+    },
+    "net/minecraft/world/InteractionResult$Success#<init>(Lnet/minecraft/world/InteractionResult$SwingSource;Lnet/minecraft/world/InteractionResult$ItemContext;)V": {
+      "impl": "dev/ferroloom/shim/ShimImpl.successInit"
+    },
+    "net/minecraft/core/Vec3i#getX()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.vecX"
+    },
+    "net/minecraft/core/Vec3i#getY()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.vecY"
+    },
+    "net/minecraft/core/Vec3i#getZ()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.vecZ"
+    },
+    "net/minecraft/world/phys/BlockHitResult#getBlockPos()Lnet/minecraft/core/BlockPos;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.hitBlockPos"
+    },
+    "net/minecraft/world/phys/BlockHitResult#getDirection()Lnet/minecraft/core/Direction;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.hitDirection"
+    },
+    "net/minecraft/world/phys/HitResult#getLocation()Lnet/minecraft/world/phys/Vec3;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.hitLocation"
+    },
+    "net/minecraft/world/phys/EntityHitResult#getEntity()Lnet/minecraft/world/entity/Entity;": {
+      "impl": "dev/ferroloom/shim/ShimImpl.hitEntity"
+    },
+    "net/minecraft/world/entity/Entity#getId()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.entityId"
+    },
+    "net/minecraft/world/item/ItemStack#getCount()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.stackCount"
+    },
+    "net/minecraft/world/item/ItemStack#isEmpty()Z": {
+      "impl": "dev/ferroloom/shim/ShimImpl.stackEmpty"
+    }
+  },
+  "static_fields": {
+    "net/minecraft/world/InteractionResult#SUCCESS": {
+      "impl": "dev/ferroloom/shim/ShimImpl.successResult"
+    },
+    "net/minecraft/world/InteractionResult#SUCCESS_SERVER": {
+      "impl": "dev/ferroloom/shim/ShimImpl.successServerResult"
+    },
+    "net/minecraft/world/InteractionResult#CONSUME": {
+      "impl": "dev/ferroloom/shim/ShimImpl.consumeResult"
+    },
+    "net/minecraft/world/InteractionResult#FAIL": {
+      "impl": "dev/ferroloom/shim/ShimImpl.failResult"
+    },
+    "net/minecraft/world/InteractionResult#PASS": {
+      "impl": "dev/ferroloom/shim/ShimImpl.passResult"
+    },
+    "net/minecraft/world/InteractionResult#TRY_WITH_EMPTY_HAND": {
+      "impl": "dev/ferroloom/shim/ShimImpl.tryEmptyHandResult"
+    },
+    "net/minecraft/world/item/ItemStack#EMPTY": {
+      "impl": "dev/ferroloom/shim/ShimImpl.emptyStack"
     }
   }
 }

@@ -24,9 +24,10 @@ launches a game, and dispatches the engine's hooks to Fabric mods loaded from it
 - Ticks, keys, client commands and a HUD layer reach a Fabric mod; the chat and log writes it
   makes are applied at the end of the hook.
 - **FerroFabric-API** (builtin `fabric-api` `26.3-ferro.1`) with the event system, key mapping,
-  client lifecycle, client message and client command modules, so a mod that declares
-  `depends: fabric-api` (or a module id) resolves, its key appears in Options > Controls and its
-  Brigadier command runs from the chat line.
+  client lifecycle, client message, client command and client interaction modules, so a mod that
+  declares `depends: fabric-api` (or a module id) resolves, its key appears in Options > Controls,
+  its Brigadier command runs from the chat line and its use/right-click callbacks cancel the
+  engine's click.
 - **ZoomX 26.3** (MIT) runs from its untouched jar: its client entrypoint registers the zoom
   key, its `Camera.calculateFov` mixin returns the divided FOV through the call site, and holding
   the key changes `player.fov_modifier` from `1.0` to `0.3333` in game.
