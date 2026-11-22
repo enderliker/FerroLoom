@@ -64,6 +64,18 @@ public final class FerroEvents {
         int onUseEntity(int hand, int entityId, int count);
     }
 
+    @FunctionalInterface
+    public interface HudDrawListener {
+        /** Draws through the graphics the shim installed for this call. */
+        void drawHud(int width, int height);
+    }
+
+    @FunctionalInterface
+    public interface HudPresentListener {
+        /** True when the caller has at least one HUD element to draw. */
+        boolean hasHudElements();
+    }
+
     public static final List<TickListener> TICKS = new CopyOnWriteArrayList<>();
     public static final List<KeyListener> KEYS = new CopyOnWriteArrayList<>();
     public static final List<CommandListener> COMMANDS = new CopyOnWriteArrayList<>();
@@ -75,6 +87,8 @@ public final class FerroEvents {
     public static final List<UseBlockListener> USE_BLOCK = new CopyOnWriteArrayList<>();
     public static final List<UseItemListener> USE_ITEM = new CopyOnWriteArrayList<>();
     public static final List<UseEntityListener> USE_ENTITY = new CopyOnWriteArrayList<>();
+    public static final List<HudDrawListener> HUD_DRAW = new CopyOnWriteArrayList<>();
+    public static final List<HudPresentListener> HUD_PRESENT = new CopyOnWriteArrayList<>();
 
     private FerroEvents() {}
 
@@ -118,6 +132,14 @@ public final class FerroEvents {
         USE_ENTITY.add(listener);
     }
 
+    public static void onHudDraw(HudDrawListener listener) {
+        HUD_DRAW.add(listener);
+    }
+
+    public static void onHudPresent(HudPresentListener listener) {
+        HUD_PRESENT.add(listener);
+    }
+
     /** Test and reload hook: stops every listener. */
     public static void clear() {
         TICKS.clear();
@@ -130,5 +152,7 @@ public final class FerroEvents {
         USE_BLOCK.clear();
         USE_ITEM.clear();
         USE_ENTITY.clear();
+        HUD_DRAW.clear();
+        HUD_PRESENT.clear();
     }
 }

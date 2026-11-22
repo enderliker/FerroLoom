@@ -9,6 +9,11 @@ impl WriteSink for Sink {
                 self.0.push(text);
                 if self.1 { Err("nope".into()) } else { Ok(()) }
             }
+            WriteOp::HudText { text, .. } => {
+                self.0.push(text);
+                Ok(())
+            }
+            WriteOp::HudFill { .. } | WriteOp::HudFillGradient { .. } => Ok(()),
         }
     }
 }

@@ -45,6 +45,11 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
   provided. The shim models `InteractionResult`'s constants (initialised from an impl table, since
   the original static initialiser is not copied), a minimal `BlockHitResult`/`EntityHitResult`,
   an `Entity` carrying only its id and an `ItemStack` carrying only its count.
+- **`fabric-rendering-v1` (HUD part)**: `HudElement`, `HudElementRegistry` and
+  `VanillaHudElements`. Every element draws in FerroLoom's `ferroloom:hud` layer through a modelled
+  `GuiGraphicsExtractor` (text, fills, gradients); the vanilla ids are positions only, because the
+  engine's HUD has no Java layers to attach to. `Font.width` is approximated, and sprites, items,
+  clipping and poses are not modelled.
 
 ## Deviations that affect mods
 
@@ -76,7 +81,12 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
    them on the client host only, because the host has no server half to answer with. The callback
    objects are minimal: the player and level come from the synthetic client, an entity carries its
    id, a stack its count, and the hit location is the block centre.
-7. **Nested game types are named by their binary name in FerroFabric-API's source**
+7. **The HUD is one FerroLoom layer, and its draw ops cross as text.** Horizon exposes one GUI
+   layer to Java, so every HUD element draws there; a `GuiGraphicsExtractor` call appends a
+   `TEXT`/`FILL`/`GRADIENT` line that Rust applies to the engine's draw context after the call.
+   `Font.width` is an approximation (six GUI pixels per character), and the vanilla layer ids are
+   positions only.
+8. **Nested game types are named by their binary name in FerroFabric-API's source**
    (`ChatType$Bound`). The generated shim omits the `InnerClasses` attribute, so Java cannot
    write `ChatType.Bound`; the descriptor is the same and mods see upstream's type.
 

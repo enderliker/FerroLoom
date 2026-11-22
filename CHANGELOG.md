@@ -14,6 +14,10 @@ All notable changes to FerroLoom. The version is the native mod's version in
 - FerroFabric-API's `fabric-command-api-v2`: client commands over Brigadier 1.3.11. The
   `register_client_commands` hook lists the dispatcher's usages to the engine, and the `command`
   hook runs them before the dev listeners and the server.
+- FerroFabric-API's `fabric-rendering-v1` HUD part: `HudElement`, `HudElementRegistry` and
+  `VanillaHudElements`, drawn in the `ferroloom:hud` layer through a modelled
+  `GuiGraphicsExtractor` (text, fills, gradients). Java returns the draw ops as lines and Rust
+  drains them into the engine's draw context.
 - FerroFabric-API's `fabric-events-interaction-v0`: `UseBlockCallback`, `UseItemCallback` and
   `UseEntityCallback` over `right_click_block`, `right_click_item` and `entity_interact` on the
   client half; a non-PASS result cancels the click. The shim models `InteractionResult`, the hit

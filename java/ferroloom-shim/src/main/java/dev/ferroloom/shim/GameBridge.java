@@ -271,6 +271,46 @@ public final class GameBridge {
         }
     }
 
+    /** True when a HUD listener has an element to draw, so the layer should be registered. */
+    public static boolean hasHudElements() {
+        for (FerroEvents.HudPresentListener listener
+                : List.copyOf(FerroEvents.HUD_PRESENT)) {
+            try {
+                if (listener.hasHudElements()) {
+                    return true;
+                }
+            } catch (Throwable failure) {
+                FAILED.add("hud-present: " + failure);
+                FerroApi.log("listener failed: " + failure);
+                FerroEvents.HUD_PRESENT.remove(listener);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Draws every HUD element and returns the ops they queued, one per line (`TEXT`, `FILL`,
+     * `GRADIENT`). Rust applies them to the engine's draw context after the call.
+     */
+    public static String drawHud(String layer, int width, int height) {
+        ShimRuntime.beginHud(width, height);
+        ShimRuntime.enterCallback();
+        try {
+            for (FerroEvents.HudDrawListener listener : List.copyOf(FerroEvents.HUD_DRAW)) {
+                try {
+                    listener.drawHud(width, height);
+                } catch (Throwable failure) {
+                    FAILED.add("hud: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.HUD_DRAW.remove(listener);
+                }
+            }
+            return ShimRuntime.endHud();
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
     public static void onClientSetup() {
         installClient();
         // The client entrypoints already ran during registration, where their keys could reach

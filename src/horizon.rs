@@ -692,18 +692,107 @@ impl WriteSink for HostSink<'_> {
                 Ok(())
             }
             WriteOp::Chat(text) => self.host.send_chat(&text),
+            WriteOp::HudText { .. } | WriteOp::HudFill { .. } | WriteOp::HudFillGradient { .. } => {
+                Err("a HUD draw outside the HUD layer".to_string())
+            }
         }
     }
 }
 
 pub fn register_gui_layers(event: &mut mod_api::RegisterGuiLayersEvent<'_>) {
-    if let Some(registrations) = REGISTRATIONS.get() {
-        if registrations.hud {
-            event.layers.push(mod_api::GuiLayer {
-                id: "ferroloom:hud".to_string(),
-                placement: mod_api::GuiLayerPlacement::AboveAll,
-            });
-            log_line("hud layer registered");
+    let dev_hud = REGISTRATIONS
+        .get()
+        .is_some_and(|registrations| registrations.hud);
+    let api_hud = JVM.get().is_some_and(|jvm| {
+        jvm.call_static_bool(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "hasHudElements",
+            "()Z",
+            &[],
+        )
+        .unwrap_or(false)
+    });
+    if dev_hud || api_hud {
+        event.layers.push(mod_api::GuiLayer {
+            id: "ferroloom:hud".to_string(),
+            placement: mod_api::GuiLayerPlacement::AboveAll,
+        });
+        log_line("hud layer registered");
+    }
+}
+
+/// The draw ops Java queued while it ran a HUD element, one per line: `TEXT`, `FILL` or
+/// `GRADIENT`, tab-separated. Unknown lines are ignored.
+pub(crate) fn decode_hud_ops(ops: &str) -> Vec<WriteOp> {
+    ops.lines()
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            match fields.next()? {
+                "TEXT" => Some(WriteOp::HudText {
+                    x: fields.next()?.parse().ok()?,
+                    y: fields.next()?.parse().ok()?,
+                    argb: fields.next()?.parse().ok()?,
+                    shadow: fields.next()? == "true",
+                    text: fields.next().unwrap_or_default().to_string(),
+                }),
+                "FILL" => Some(WriteOp::HudFill {
+                    rect: [
+                        fields.next()?.parse().ok()?,
+                        fields.next()?.parse().ok()?,
+                        fields.next()?.parse().ok()?,
+                        fields.next()?.parse().ok()?,
+                    ],
+                    argb: fields.next()?.parse().ok()?,
+                }),
+                "GRADIENT" => Some(WriteOp::HudFillGradient {
+                    rect: [
+                        fields.next()?.parse().ok()?,
+                        fields.next()?.parse().ok()?,
+                        fields.next()?.parse().ok()?,
+                        fields.next()?.parse().ok()?,
+                    ],
+                    top: fields.next()?.parse().ok()?,
+                    bottom: fields.next()?.parse().ok()?,
+                }),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+struct HudSink<'a> {
+    draw: &'a mut dyn mod_api::DrawContext,
+}
+
+impl WriteSink for HudSink<'_> {
+    fn apply(&mut self, op: WriteOp) -> Result<(), String> {
+        match op {
+            WriteOp::Log(text) => {
+                log_line(&text);
+                Ok(())
+            }
+            WriteOp::Chat(text) => {
+                log_line(&format!("chat (draw hook): {text}"));
+                Ok(())
+            }
+            WriteOp::HudText {
+                text,
+                x,
+                y,
+                argb,
+                shadow,
+            } => {
+                self.draw.text(&text, [x, y], argb, shadow);
+                Ok(())
+            }
+            WriteOp::HudFill { rect, argb } => {
+                self.draw.fill(rect, argb);
+                Ok(())
+            }
+            WriteOp::HudFillGradient { rect, top, bottom } => {
+                self.draw.fill_gradient(rect, top, bottom);
+                Ok(())
+            }
         }
     }
 }
@@ -724,6 +813,29 @@ pub fn gui_layer_draw(event: &mut mod_api::GuiLayerDrawEvent<'_>) {
         Ok(line) if !line.is_empty() => event.draw.text(&line, [4.0, 4.0], 0xFFFF_FFFF, true),
         Ok(_) => {}
         Err(error) => log_line(&format!("hud read failed: {error}")),
+    }
+
+    let [width, height] = event.draw.size();
+    let outcome = jvm.call_static_string(
+        "dev/ferroloom/loader/FerroBootstrap",
+        "drawHud",
+        "(Ljava/lang/String;II)Ljava/lang/String;",
+        &[
+            Arg::Text(event.layer.to_string()),
+            Arg::Int(width as i32),
+            Arg::Int(height as i32),
+        ],
+    );
+    match outcome {
+        Ok(ops) => {
+            let mut queue = WriteQueue::new();
+            for op in decode_hud_ops(&ops) {
+                queue.enqueue(op);
+            }
+            let mut sink = HudSink { draw: event.draw };
+            log_drain(queue.drain(&mut sink));
+        }
+        Err(error) => log_line(&format!("hud draw failed: {error}")),
     }
 }
 

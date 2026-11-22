@@ -8,6 +8,7 @@ mod commands;
 mod failures;
 mod fov;
 mod handles;
+mod hud;
 mod interaction;
 mod jni_ops;
 mod jvm_libjvm;

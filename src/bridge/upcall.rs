@@ -52,6 +52,9 @@ impl WriteSink for WindowSink<'_> {
                 self.window.send_chat(&text);
                 Ok(())
             }
+            WriteOp::HudText { .. } | WriteOp::HudFill { .. } | WriteOp::HudFillGradient { .. } => {
+                Err("a HUD draw outside the HUD layer".to_string())
+            }
         }
     }
 }

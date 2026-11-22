@@ -8,6 +8,22 @@ use super::window::BridgeError;
 pub enum WriteOp {
     Log(String),
     Chat(String),
+    HudText {
+        text: String,
+        x: f32,
+        y: f32,
+        argb: u32,
+        shadow: bool,
+    },
+    HudFill {
+        rect: [f32; 4],
+        argb: u32,
+    },
+    HudFillGradient {
+        rect: [f32; 4],
+        top: u32,
+        bottom: u32,
+    },
 }
 
 pub trait WriteSink {

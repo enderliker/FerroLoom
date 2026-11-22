@@ -14,7 +14,10 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -442,5 +445,68 @@ public final class ShimImpl {
 
     public static int entityId(Entity self) {
         return self.id;
+    }
+
+    private static final DeltaTracker DELTA_TRACKER = new DeltaTracker() {
+        @Override
+        public float getGameTimeDeltaTicks() {
+            return 1.0f;
+        }
+
+        @Override
+        public float getGameTimeDeltaPartialTick(boolean realtime) {
+            return 1.0f;
+        }
+
+        @Override
+        public float getRealtimeDeltaTicks() {
+            return 1.0f;
+        }
+    };
+
+    public static DeltaTracker deltaTracker() {
+        return DELTA_TRACKER;
+    }
+
+    public static int guiWidth(GuiGraphicsExtractor self) {
+        return ShimRuntime.hudWidth();
+    }
+
+    public static int guiHeight(GuiGraphicsExtractor self) {
+        return ShimRuntime.hudHeight();
+    }
+
+    public static void guiFill(GuiGraphicsExtractor self, int x0, int y0, int x1, int y1,
+            int argb) {
+        ShimRuntime.hudOp("FILL\t" + x0 + "\t" + y0 + "\t" + (x1 - x0) + "\t" + (y1 - y0)
+                + "\t" + Integer.toUnsignedString(argb));
+    }
+
+    public static void guiFillGradient(GuiGraphicsExtractor self, int x0, int y0, int x1, int y1,
+            int top, int bottom) {
+        ShimRuntime.hudOp("GRADIENT\t" + x0 + "\t" + y0 + "\t" + (x1 - x0) + "\t" + (y1 - y0)
+                + "\t" + Integer.toUnsignedString(top) + "\t"
+                + Integer.toUnsignedString(bottom));
+    }
+
+    public static void guiText(GuiGraphicsExtractor self, Font font, String text, int x, int y,
+            int argb) {
+        guiText(self, font, text, x, y, argb, true);
+    }
+
+    public static void guiText(GuiGraphicsExtractor self, Font font, String text, int x, int y,
+            int argb, boolean shadow) {
+        ShimRuntime.hudOp("TEXT\t" + x + "\t" + y + "\t" + Integer.toUnsignedString(argb) + "\t"
+                + shadow + "\t" + (text == null ? "" : text.replace('\n', ' ').replace('\t', ' ')));
+    }
+
+    public static void guiCenteredText(GuiGraphicsExtractor self, Font font, String text,
+            int centerX, int y, int argb) {
+        guiText(self, font, text, centerX - fontWidth(font, text) / 2, y, argb, true);
+    }
+
+    /** An approximation: the shim has no font metrics until a text-width upcall exists. */
+    public static int fontWidth(Font self, String text) {
+        return text == null ? 0 : text.length() * 6;
     }
 }

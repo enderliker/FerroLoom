@@ -3,6 +3,8 @@ package dev.ferroloom.shim;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 /** The state the engine pushes into the shim before each hook call. */
@@ -16,6 +18,11 @@ public final class ShimRuntime {
     private static double playerZ;
     private static float fovBase = 1.0f;
     private static ClientLevel level;
+    private static GuiGraphicsExtractor graphics;
+    private static DeltaTracker deltaTracker;
+    private static int hudWidth;
+    private static int hudHeight;
+    private static StringBuilder hudOps;
     private static final Map<String, Boolean> KEYS = new ConcurrentHashMap<>();
     private static final Map<String, String> BOUND_KEYS = new ConcurrentHashMap<>();
 
@@ -79,6 +86,45 @@ public final class ShimRuntime {
 
     public static ClientLevel level() {
         return level;
+    }
+
+    /** Starts one HUD draw: the size the engine reported and an empty op buffer. */
+    public static void beginHud(int width, int height) {
+        hudWidth = width;
+        hudHeight = height;
+        hudOps = new StringBuilder();
+    }
+
+    /** Ends the draw and returns the ops the shim's drawing methods queued, one per line. */
+    public static String endHud() {
+        String ops = hudOps == null ? "" : hudOps.toString();
+        hudOps = null;
+        return ops;
+    }
+
+    public static void hudOp(String line) {
+        if (hudOps != null) {
+            hudOps.append(line).append('\n');
+        }
+    }
+
+    public static int hudWidth() {
+        return hudWidth;
+    }
+
+    public static int hudHeight() {
+        return hudHeight;
+    }
+
+    /** The extractor a HUD element draws with; one per shim, reset per draw through beginHud. */
+    public static GuiGraphicsExtractor graphics() {
+        if (graphics == null) graphics = new GuiGraphicsExtractor();
+        return graphics;
+    }
+
+    public static DeltaTracker deltaTracker() {
+        if (deltaTracker == null) deltaTracker = ShimImpl.deltaTracker();
+        return deltaTracker;
     }
 
     /** Records the engine's current state for the key a mod registered (ids as in the report). */

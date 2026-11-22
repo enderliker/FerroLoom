@@ -98,6 +98,28 @@ public final class TestMods {
                 null, "\"fabric-message-api-v1\":\"*\"");
     }
 
+    /** A client mod that registers one HUD element drawing a fill and a line of text. */
+    public static Path hudElementJar(Path modsDir) throws IOException {
+        String source = """
+                package hudmod;
+                public final class Client implements net.fabricmc.api.ClientModInitializer {
+                    @Override public void onInitializeClient() {
+                        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+                                net.minecraft.resources.Identifier
+                                        .fromNamespaceAndPath("hudmod", "line"),
+                                (graphics, delta) -> {
+                                    graphics.fill(1, 2, 11, 7, 0x80123456);
+                                    graphics.text(
+                                            net.minecraft.client.Minecraft.getInstance().font,
+                                            "hud", 3, 3, 0xFFFFFFFF, true);
+                                });
+                    }
+                }
+                """;
+        return jar(modsDir, "hudmod", "hudmod.Client", source, Map.of("client", "hudmod.Client"),
+                null, "\"fabric-rendering-v1\":\"*\"");
+    }
+
     /** A client mod that registers the three client interaction callbacks. */
     public static Path interactionJar(Path modsDir) throws IOException {
         String source = """

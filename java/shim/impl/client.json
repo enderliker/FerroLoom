@@ -21,7 +21,8 @@
     "net/minecraft/world/item/ItemStack",
     "net/minecraft/world/InteractionResult$Pass",
     "net/minecraft/world/InteractionResult$Fail",
-    "net/minecraft/world/InteractionResult$TryEmptyHandInteraction"
+    "net/minecraft/world/InteractionResult$TryEmptyHandInteraction",
+    "net/minecraft/client/gui/GuiGraphicsExtractor"
   ],
   "methods": {
     "net/minecraft/client/Minecraft#getInstance()Lnet/minecraft/client/Minecraft;": {
@@ -170,6 +171,30 @@
     },
     "net/minecraft/world/item/ItemStack#isEmpty()Z": {
       "impl": "dev/ferroloom/shim/ShimImpl.stackEmpty"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#guiWidth()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiWidth"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#guiHeight()I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiHeight"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#fill(IIIII)V": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiFill"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#fillGradient(IIIIII)V": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiFillGradient"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiText"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiText"
+    },
+    "net/minecraft/client/gui/GuiGraphicsExtractor#centeredText(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V": {
+      "impl": "dev/ferroloom/shim/ShimImpl.guiCenteredText"
+    },
+    "net/minecraft/client/gui/Font#width(Ljava/lang/String;)I": {
+      "impl": "dev/ferroloom/shim/ShimImpl.fontWidth"
     }
   },
   "static_fields": {

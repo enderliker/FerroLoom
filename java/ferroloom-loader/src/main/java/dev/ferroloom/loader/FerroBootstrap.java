@@ -193,6 +193,18 @@ public final class FerroBootstrap {
         return result instanceof Integer code ? code : 0;
     }
 
+    public static boolean hasHudElements() {
+        Object result = invoke(gameMethod("hasHudElements"), new Object[0]);
+        return result instanceof Boolean present && present;
+    }
+
+    /** The HUD ops the elements queued, one per line; empty when nothing drew. */
+    public static String drawHud(String layer, int width, int height) {
+        Object result = invoke(gameMethod("drawHud", String.class, int.class, int.class),
+                layer, width, height);
+        return result instanceof String ops ? ops : "";
+    }
+
     public static String hudLine() {
         Object line = invoke(gameMethod("hudLine"), new Object[0]);
         return line instanceof String text ? text : "";
