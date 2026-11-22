@@ -104,9 +104,36 @@ and §8.1.6 is not implemented yet; until it is, this file names the known cases
 may read the position pushed before the tick. Outside the hook (and outside a tick), engine reads
 still fail with `FerroNotInCallbackException`.
 
-## What is not here yet
+## Support matrix
 
-Screen API, rendering and HUD modules, item/registry modules, the resource loader, networking
-events and every server-side event. `docs/superpowers/specs/2026-11-19-ferroloom-design.md`
-§6.1/§6.8 lists the order; the full fork is Plan 4. A module whose upstream source does not
-compile against the shim does not enter, and the reason is recorded here when it is attempted.
+| Module | Tier | Notes |
+|---|---|---|
+| `fabric-api-base` | base | The event system. |
+| `fabric-key-binding-api-v1` | base | Register a key; read the player's binding. |
+| `fabric-lifecycle-events-v1` (client) | base | Client tick, lifecycle and level change. |
+| `fabric-message-api-v1` (client) | base | Chat send/receive, plain text. |
+| `fabric-command-api-v2` (client) | base | Brigadier commands and the engine's command list. |
+| `fabric-events-interaction-v0` (use) | base | Block/item/entity use on the client half. |
+| `fabric-rendering-v1` (HUD) | base | HUD elements: text, fills, gradients. |
+| `fabric-screen-api-v1` | gated | Horizon's screens are Rust; needs a Java screen/widget route. |
+| `fabric-networking-api-v1` | gated | No mod channels; needs engine networking and a payload bridge. |
+| `fabric-resource-loader-v1` | gated | Java packs are not registered; needs a pack bridge. |
+| `fabric-item-api-v1`, `object-builder`, `registry-sync`, `transfer`, `lookup` | gated | Content registration; needs a Java content bridge. |
+| `fabric-lifecycle-events-v1` (server) | gated | Client only; v0.2 server hooks. |
+| `fabric-rendering-v1` (world/entity/model) | gated | No Java world render; needs a Java render route. |
+| `fabric-events-interaction-v0` (attack) | gated | Server-side hooks; v0.2. |
+
+A gated module id is not provided, so a mod's `depends` fails resolution by name instead of
+failing later with `NoClassDefFoundError`. `docs/superpowers/specs/2026-11-19-ferroloom-design.md`
+§6.1/§6.8 lists the order; the full fork is Plan 4.
+
+## Real-mod checks
+
+- **ZoomX 26.3** (MIT): loads unmodified, its key registers and its `Camera.calculateFov` mixin
+  changes the FOV in game.
+- **AppleSkin 3.0.10+mc26.3** (Unlicense): the jar is discovered and its mixins apply, but both
+  entrypoints call `net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry` (gated networking,
+  and its netty types) and its food overlay is a `Gui.extractFood`/`extractHearts` mixin, which
+  has no live Java call site in a Rust-rendered HUD. It is refused with the class name in
+  `ferroloom.log`, not silently. Its `LogManager` use exposed a missing runtime library: the 26.3
+  Log4j 2.26.0 jars are now staged with Brigadier.

@@ -103,9 +103,14 @@ public final class FerroBootstrap {
         } catch (Throwable failure) {
             // Fabric runs every entrypoint and then throws the aggregate: the other mods'
             // registrations are still in the report, and the failing mod is named in the message.
-            String description = dev.ferroloom.api.Errors.describe(failure).lines()
-                    .findFirst().orElse(phase + " entrypoint failure").replace('\t', ' ');
-            dev.ferroloom.api.FerroApi.log(phase + " entrypoint failed: " + description);
+            String trace = dev.ferroloom.api.Errors.describe(failure);
+            String description = trace.lines().findFirst()
+                    .orElse(phase + " entrypoint failure").replace('\t', ' ');
+            // The first line names the stage; the causes follow as their own log lines, so a
+            // missing shim member or an engine read is actionable from ferroloom.log alone.
+            for (String line : trace.split("\n")) {
+                dev.ferroloom.api.FerroApi.log(phase + " entrypoint: " + line.replace('\t', ' '));
+            }
             failures.append("FAILED\t").append(description).append('\n');
         }
     }

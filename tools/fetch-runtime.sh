@@ -26,6 +26,10 @@ get "$M/net/fabricmc/tiny-remapper/0.15.0/tiny-remapper-0.15.0.jar" "$FABRIC/tin
 get "$M/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.jar" "$FABRIC/tiny-mappings-parser.jar"
 # Brigadier is what mods compile against for commands; the 26.3 game lists 1.3.11 (MIT).
 get "https://libraries.minecraft.net/com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar" "$FABRIC/brigadier.jar"
+# Log4j is the logging library the 26.3 game lists; mods call its API directly (AppleSkin does).
+get "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-api/2.26.0/log4j-api-2.26.0.jar" "$FABRIC/log4j-api.jar"
+get "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-core/2.26.0/log4j-core-2.26.0.jar" "$FABRIC/log4j-core.jar"
+get "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-slf4j2-impl/2.26.0/log4j-slf4j2-impl-2.26.0.jar" "$FABRIC/log4j-slf4j2-impl.jar"
 
 # Minecraft 26.3 is unobfuscated; the client jar is API metadata for the shim, never code.
 if [ ! -s "$MC/version.json" ]; then

@@ -24,8 +24,12 @@ All notable changes to FerroLoom. The version is the native mod's version in
   results, a minimal entity and item stack, and the generator can initialise static fields from
   an impl table (`InteractionResult`'s constants, `ItemStack.EMPTY`).
 - The per-module builtin list now includes `fabric-key-binding-api-v1`,
-  `fabric-message-api-v1` and `fabric-command-api-v2`, so a mod can depend on any module id
-  directly.
+  `fabric-message-api-v1`, `fabric-command-api-v2`, `fabric-events-interaction-v0` and
+  `fabric-rendering-v1`, so a mod can depend on any of those module ids directly.
+- The 26.3 Log4j 2.26.0 jars are fetched and staged with Brigadier, because real mods call the
+  Log4j API directly (AppleSkin does).
+- An entrypoint failure now logs the whole exception trace, one line per stack frame, so the
+  cause (a gated class, a missing shim member) is readable in `ferroloom.log`.
 
 ## [0.1.0] — 2026-11-20
 

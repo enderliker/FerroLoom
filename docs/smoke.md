@@ -84,6 +84,53 @@ In the game, hold `V`: the world zooms in. With the Horizon MCP, `game_state` re
 shows the narrower view. The key is listed in Options > Controls under the mod and can be
 rebound (for example to mouse button 5); the engine polls the rebound key.
 
+## Plan 4 — the base modules and a real mod
+
+The base-tier modules are checked with the example mod, ZoomX and AppleSkin. Stage as above; the
+mods folder holds `ferroloom-example-1.0.0.jar`, `zoomx-26.3.jar` and, for the gate check,
+`appleskin-fabric-mc26.3-3.0.10.jar` (Modrinth, unmodified; sha1
+`3d19e40c5f97186857db98e622c01c2cd0030497`).
+
+```bash
+cp appleskin-fabric-mc26.3-3.0.10.jar ~/.local/share/horizon/ferroloom-mods/
+```
+
+What must appear in `ferroloom.log`:
+
+```bash
+grep -E 'key: |fabric-api:|loader started|hud layer|entrypoint:|mod failed:' \
+  ~/.local/share/horizon/ferroloom.log | tail -40
+```
+
+```
+key: example/key -> key.keyboard.g
+key: zoomx/zoom -> key.keyboard.v
+fabric-api: 26.3-ferro.1 initialized
+JVM ready; loader started; 2 key(s), 1 command(s), hud=true
+hud layer registered
+client setup: entrypoints ran at registration
+```
+
+The example and ZoomX work as in Plans 2–3, and the `ferroloom:hud` layer draws (the example's
+line and the engine's own HUD are visible in a screenshot). The Fabric HUD-element path is
+covered by the loader tests; no real mod that uses it loaded here.
+
+AppleSkin is discovered and its mixins apply, but both entrypoints are refused by the gated
+networking module with the class named — nothing is stubbed:
+
+```
+main entrypoint: Caused by: java.lang.NoClassDefFoundError: net/fabricmc/fabric/api/networking/v1/PayloadTypeRegistry
+main entrypoint:  at knot//squeek.appleskin.network.SyncHandler.init(SyncHandler.java:19)
+client entrypoint: Caused by: java.lang.NoClassDefFoundError: io/netty/buffer/ByteBuf
+client entrypoint:  at knot//squeek.appleskin.network.ClientSyncHandler.init(ClientSyncHandler.java:14)
+mod failed: ... provided by 'appleskin' at 'squeek.appleskin.AppleSkinCommon'!
+```
+
+AppleSkin's food overlay is also a `Gui.extractFood`/`extractHearts` mixin, which has no live Java
+HUD call site in a Rust-rendered HUD. Its `LogManager` use showed that the 26.3 Log4j 2.26.0 jars
+were missing; `fetch-runtime.sh`/`stage.sh` now stage them, so that failure is gone and only the
+networking gate remains. The whole entrypoint trace is logged, one line per frame.
+
 ## Known failures
 
 | Symptom | Cause | Fix |
