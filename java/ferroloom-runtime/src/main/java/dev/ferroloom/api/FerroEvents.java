@@ -33,11 +33,26 @@ public final class FerroEvents {
         void onChatReceived(ChatEvent event);
     }
 
+    @FunctionalInterface
+    public interface CommandRegistrationListener {
+        /** Returns the engine usages the listener's commands add, one per line. */
+        List<String> onRegisterCommands();
+    }
+
+    @FunctionalInterface
+    public interface ClientCommandListener {
+        /** Returns true when the listener's dispatcher ran the line. */
+        boolean runCommand(String command);
+    }
+
     public static final List<TickListener> TICKS = new CopyOnWriteArrayList<>();
     public static final List<KeyListener> KEYS = new CopyOnWriteArrayList<>();
     public static final List<CommandListener> COMMANDS = new CopyOnWriteArrayList<>();
     public static final List<ChatSendListener> CHAT_SEND = new CopyOnWriteArrayList<>();
     public static final List<ChatReceiveListener> CHAT_RECEIVED = new CopyOnWriteArrayList<>();
+    public static final List<CommandRegistrationListener> COMMAND_REGISTRATION =
+            new CopyOnWriteArrayList<>();
+    public static final List<ClientCommandListener> CLIENT_COMMANDS = new CopyOnWriteArrayList<>();
 
     private FerroEvents() {}
 
@@ -61,6 +76,14 @@ public final class FerroEvents {
         CHAT_RECEIVED.add(listener);
     }
 
+    public static void onRegisterCommands(CommandRegistrationListener listener) {
+        COMMAND_REGISTRATION.add(listener);
+    }
+
+    public static void onClientCommand(ClientCommandListener listener) {
+        CLIENT_COMMANDS.add(listener);
+    }
+
     /** Test and reload hook: stops every listener. */
     public static void clear() {
         TICKS.clear();
@@ -68,5 +91,7 @@ public final class FerroEvents {
         COMMANDS.clear();
         CHAT_SEND.clear();
         CHAT_RECEIVED.clear();
+        COMMAND_REGISTRATION.clear();
+        CLIENT_COMMANDS.clear();
     }
 }

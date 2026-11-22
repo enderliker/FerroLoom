@@ -32,6 +32,12 @@ as a target mod needs them and must compile against the shim (design ยง6.1 and ย
   text, a null sender and a minimal `PlayerChatMessage`/`ChatType.Bound`; a modified line is
   plain text, so it loses the original styles. There is no server side and no title/subtitle
   event.
+- **`fabric-command-api-v2`**: `ClientCommandRegistrationCallback`, `ClientCommands` and
+  `FabricClientCommandSource` over Brigadier 1.3.11. FerroLoom builds the client dispatcher after
+  the entrypoints, gives its usages to the engine's `register_client_commands` hook, and runs a
+  typed line through it in the `command` hook before the dev command listeners and the server.
+  The `CommandBuildContext` is null until a registry bridge exists, and feedback/errors go to
+  chat.
 
 ## Deviations that affect mods
 

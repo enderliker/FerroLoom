@@ -17,8 +17,8 @@ use mod_api::runtime::Flow;
 use mod_api::{
     ClientChatEvent, ClientChatReceivedEvent, ClientHost, ClientLevelLoadEvent,
     ClientLevelUnloadEvent, ClientSetupEvent, ClientStoppingEvent, ClientTickPreEvent,
-    CommandEvent, ComputeFovModifierEvent, GuiLayerDrawEvent, Hooks, RegisterGuiLayersEvent,
-    Registrar, RegistrationContext,
+    CommandEvent, ComputeFovModifierEvent, GuiLayerDrawEvent, Hooks, RegisterClientCommandsEvent,
+    RegisterGuiLayersEvent, Registrar, RegistrationContext,
 };
 
 #[derive(Default)]
@@ -80,6 +80,17 @@ impl Hooks for Mod {
         #[cfg(target_arch = "wasm32")]
         let _ = event;
         Flow::Continue
+    }
+
+    fn register_client_commands(
+        &self,
+        _host: &mut dyn ClientHost,
+        event: &mut RegisterClientCommandsEvent<'_>,
+    ) {
+        #[cfg(not(target_arch = "wasm32"))]
+        horizon::register_client_commands(event);
+        #[cfg(target_arch = "wasm32")]
+        let _ = event;
     }
 
     fn register_gui_layers(

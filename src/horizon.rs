@@ -453,10 +453,58 @@ fn send_key(jvm: &Jvm, key: &crate::bridge::registrations::KeyRequest, down: boo
     }
 }
 
+/// Adds each usage FerroFabric-API's dispatcher lists as an engine command every player may run.
+pub(crate) fn add_command_usages(commands: &mut Vec<mod_api::Command>, usages: &str) {
+    for usage in usages
+        .lines()
+        .map(str::trim)
+        .filter(|usage| !usage.is_empty())
+    {
+        commands.push(mod_api::Command::new(usage));
+    }
+}
+
+/// The engine's `register_client_commands` hook: the API built its Brigadier dispatcher after the
+/// entrypoints, so its usages are what the engine lists for completion and colouring.
+pub fn register_client_commands(event: &mut mod_api::RegisterClientCommandsEvent<'_>) {
+    let Some(jvm) = JVM.get() else {
+        return;
+    };
+    match jvm.call_static_string(
+        "dev/ferroloom/loader/FerroBootstrap",
+        "clientCommandUsages",
+        "()Ljava/lang/String;",
+        &[],
+    ) {
+        Ok(usages) => add_command_usages(event.commands, &usages),
+        Err(error) => log_line(&format!("client command registration failed: {error}")),
+    }
+}
+
 pub fn command(host: &mut dyn ClientHost, command: &str) -> bool {
     let Some(jvm) = JVM.get() else {
         return false;
     };
+    // Brigadier runs first: a client command it knows is handled here, and one it does not know
+    // falls through so the engine can send it to the server.
+    let mut writes = WriteQueue::new();
+    let handled = with_queue(&mut writes, || {
+        jvm.call_static_bool(
+            "dev/ferroloom/loader/FerroBootstrap",
+            "onClientCommand",
+            "(Ljava/lang/String;)Z",
+            &[Arg::Text(command.to_string())],
+        )
+    });
+    let mut sink = HostSink { host };
+    log_drain(writes.drain(&mut sink));
+    match handled {
+        Ok(true) => return true,
+        Ok(false) => {}
+        Err(error) => log_line(&format!("client command dispatch failed: {error}")),
+    }
+
+    // Then the dev API's command listeners from Plan 2.
     let mut writes = WriteQueue::new();
     let handled = with_queue(&mut writes, || {
         jvm.call_static_bool(

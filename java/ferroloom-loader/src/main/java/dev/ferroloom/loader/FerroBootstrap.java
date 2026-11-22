@@ -162,6 +162,18 @@ public final class FerroBootstrap {
         return handled instanceof Boolean value && value;
     }
 
+    /** The usages FerroFabric-API's command listeners registered, one per line. */
+    public static String clientCommandUsages() {
+        Object result = invoke(gameMethod("registerClientCommands"), new Object[0]);
+        return result instanceof String text ? text : "";
+    }
+
+    /** True when a client command ran; false lets the engine's own command path try. */
+    public static boolean onClientCommand(String command) {
+        Object result = invoke(gameMethod("runClientCommand", String.class), command);
+        return result instanceof Boolean handled && handled;
+    }
+
     public static String hudLine() {
         Object line = invoke(gameMethod("hudLine"), new Object[0]);
         return line instanceof String text ? text : "";

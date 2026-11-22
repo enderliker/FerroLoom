@@ -11,8 +11,12 @@ All notable changes to FerroLoom. The version is the native mod's version in
   `ClientReceiveMessageEvents` through the engine's `client_chat` and `client_chat_received`
   hooks. The shim models `Component`/`MutableComponent`, a minimal `PlayerChatMessage` and
   `ChatType.Bound`, and its own minimal `GameProfile` (no authlib dependency).
-- The per-module builtin list now includes `fabric-key-binding-api-v1` and
-  `fabric-message-api-v1`, so a mod can depend on either module id directly.
+- FerroFabric-API's `fabric-command-api-v2`: client commands over Brigadier 1.3.11. The
+  `register_client_commands` hook lists the dispatcher's usages to the engine, and the `command`
+  hook runs them before the dev listeners and the server.
+- The per-module builtin list now includes `fabric-key-binding-api-v1`,
+  `fabric-message-api-v1` and `fabric-command-api-v2`, so a mod can depend on any module id
+  directly.
 
 ## [0.1.0] — 2026-11-20
 

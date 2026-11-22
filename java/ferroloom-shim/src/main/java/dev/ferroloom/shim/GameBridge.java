@@ -154,6 +154,53 @@ public final class GameBridge {
         }
     }
 
+    /** The usages the client command listeners registered, one per line, for the engine's list. */
+    public static String registerClientCommands() {
+        ShimRuntime.enterCallback();
+        try {
+            StringBuilder usages = new StringBuilder();
+            for (FerroEvents.CommandRegistrationListener listener
+                    : List.copyOf(FerroEvents.COMMAND_REGISTRATION)) {
+                try {
+                    for (String usage : listener.onRegisterCommands()) {
+                        if (usage != null && !usage.isBlank()) {
+                            usages.append(usage.strip()).append('\n');
+                        }
+                    }
+                } catch (Throwable failure) {
+                    FAILED.add("command-registration: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.COMMAND_REGISTRATION.remove(listener);
+                }
+            }
+            return usages.toString();
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
+    /** True when a client command listener ran the line; false lets the engine send it on. */
+    public static boolean runClientCommand(String command) {
+        ShimRuntime.enterCallback();
+        try {
+            for (FerroEvents.ClientCommandListener listener
+                    : List.copyOf(FerroEvents.CLIENT_COMMANDS)) {
+                try {
+                    if (listener.runCommand(command)) {
+                        return true;
+                    }
+                } catch (Throwable failure) {
+                    FAILED.add("client-command: " + failure);
+                    FerroApi.log("listener failed: " + failure);
+                    FerroEvents.CLIENT_COMMANDS.remove(listener);
+                }
+            }
+            return false;
+        } finally {
+            ShimRuntime.exitCallback();
+        }
+    }
+
     public static void onClientSetup() {
         installClient();
         // The client entrypoints already ran during registration, where their keys could reach

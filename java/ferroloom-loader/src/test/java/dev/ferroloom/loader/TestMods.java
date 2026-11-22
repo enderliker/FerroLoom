@@ -98,6 +98,33 @@ public final class TestMods {
                 null, "\"fabric-message-api-v1\":\"*\"");
     }
 
+    /** A client mod that registers one Brigadier command through the Fabric command API. */
+    public static Path commandJar(Path modsDir) throws IOException {
+        String source = """
+                package cmdmod;
+                public final class Client implements net.fabricmc.api.ClientModInitializer {
+                    @Override public void onInitializeClient() {
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT
+                                .register((dispatcher, buildContext) -> dispatcher.register(
+                                        net.fabricmc.fabric.api.client.command.v2.ClientCommands
+                                                .literal("base")
+                                                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands
+                                                        .literal("test")
+                                                        .executes(context -> {
+                                                            context.getSource().sendFeedback(
+                                                                    net.minecraft.network.chat.Component
+                                                                            .literal("ran"));
+                                                            System.setProperty(
+                                                                    "test.command.ran", "1");
+                                                            return 1;
+                                                        }))));
+                    }
+                }
+                """;
+        return jar(modsDir, "cmdmod", "cmdmod.Client", source, Map.of("client", "cmdmod.Client"),
+                null, "\"fabric-command-api-v2\":\"*\"");
+    }
+
     /** A mod whose only content is a Mixin that doubles {@code Camera.getFov}. */
     public static Path fovMixinJar(Path modsDir) throws IOException {
         String source = """
